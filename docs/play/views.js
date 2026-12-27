@@ -52,7 +52,7 @@ export function home(e,o,padMode,canSave){
   const rate=e.roof();
   const launch=post?'Fly forecast':s[L.RUNS]===0?'Launch kite':'Fly again';
   return `<div class="roof-ui">
-    <h1 class="brand"><img src="../art/wordmark.webp" alt="Thunder on a String"></h1>
+    <h1 class="brand"><picture><source media="(max-width: 960px)" srcset="../art/compact/wordmark.webp"><img src="../art/wordmark.webp" alt="Thunder on a String"></picture></h1>
     <div class="top-actions">
       <div class="funds" title="Rain in the tank">${bank(s)}${rate>0?`<small>+${rate.toFixed(1)}/s</small>`:''}</div>
       ${gear(o)}
@@ -310,7 +310,7 @@ export function epilogue(e) {
 export function credits(e,finished=false) {
   return shell('The roof crew',finished?'After the rain':'A NearbyCoder game',`
    <div class="credits">
-    <img src="../art/wordmark.webp" alt="Thunder on a String" class="mini-brand">
+    <img src="../art/compact/wordmark.webp" alt="Thunder on a String" class="mini-brand">
     <div class="cast-line">${face(1,true)}${face(0,true)}${face(2)}</div>
     <p><b>Pip</b> · pilot and scarf donor<br><b>Bram</b> · mechanic and sandwich supplier<br><b>Marlo</b> · keeper of the old routes</p>
     <p>Created by <b>NearbyCoder</b> with OpenAI Codex.<br>Blood and WebAssembly · Canvas and Web Audio</p>

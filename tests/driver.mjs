@@ -51,7 +51,7 @@ export function manualFrames(){
  window.rehearsal={step,pad,button,push};
 }
 
-export async function newPage(browser,url,{width=1280,height=720,mode='mouse',initial=null,fast=true,reduced=true,scale=1,shared=false}={}){
+export async function newPage(browser,url,{width=1280,height=720,mode='mouse',initial=null,fast=true,reduced=true,scale=1,shared=false,prepare=null}={}){
  const touch=mode==='touch',errors=[];
  const options={
   viewport:{width,height},deviceScaleFactor:scale,hasTouch:touch,
@@ -69,6 +69,11 @@ export async function newPage(browser,url,{width=1280,height=720,mode='mouse',in
      sessionStorage.setItem('initialFlightLoaded','yes');
    }
  },initial);
+ if(process.env.SAVE_DATA==='1')await page.addInitScript(()=>{
+   if(!navigator.connection)Object.defineProperty(navigator,'connection',{value:{}});
+   Object.defineProperty(navigator.connection,'saveData',{configurable:true,value:true});
+ });
+ if(prepare)await prepare(page);
  const loaded=async()=>{
    await page.waitForFunction(()=>document.body?.dataset.view||document.querySelector('#retry'),null,{polling:20,timeout:10000});
    assert.equal(await page.locator('#retry').count(),0,errors.join('\n'));
@@ -145,6 +150,9 @@ export async function newPage(browser,url,{width=1280,height=720,mode='mouse',in
    }else{
      const {x,y}=await visible('[data-act="'+act+'"]');
      await move(x,y);
+   }
+   if(['launch','resume','fly-route'].includes(act)||act.startsWith('dispatch:')){
+     await page.waitForFunction(()=>!document.querySelector('#ui[aria-busy=true]'),null,{polling:20,timeout:12000});
    }
  };
  const back=async()=>{

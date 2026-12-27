@@ -54,7 +54,7 @@ export class Controls {
   constructor(game) {
     this.game=game;this.mode=matchMedia('(pointer:coarse)').matches?'touch':'keys';
     this.keys=new Set();this.pointers=new Map();this.locks=new Set();
-    this.axis=0;this.throttle=0;this.padId=null;this.padButtons=[];this.aim=-1;
+    this.axis=0;this.throttle=0;this.padId=null;this.padButtons=[];this.buttonsDown=false;this.aim=-1;
     this.wasPad=[];this.trigger=false;this.lastMotion=0;this.edge=0;
     window.addEventListener('resize',updateReaders);
     document.fonts.ready.then(updateReaders);
@@ -125,7 +125,9 @@ export class Controls {
   clear(){
     this.keys.clear();this.pointers.clear();this.locks.clear();
     this.aim=-1;this.axis=0;this.throttle=0;this.edge=0;this.trigger=false;
-    this.padButtons=[];this.ignorePad=true;
+    // A held Pull must not buy a stitch on landing. A neutral controller
+    // can select immediately, even on the first frame of the next menu.
+    this.padButtons=[];this.ignorePad=this.buttonsDown;this.dir=null;
   }
   hold(name){return this.keys.has(name)||Array.from(this.keys).some(k=>held[k]===name)||
     this.locks.has(name)||[...this.pointers.values()].includes(name)||this.padButtons.includes(name);}
@@ -210,7 +212,7 @@ export class Controls {
   }
   disconnect(){
     const active=this.mode==='pad';
-    this.padId=null;this.wasPad=[];this.clear();
+    this.padId=null;this.wasPad=[];this.buttonsDown=false;this.clear();
     if(active) {
       this.type(matchMedia('(pointer:coarse)').matches?'touch':'keys');
       if(this.game.view==='flight')this.game.pause();
@@ -226,13 +228,14 @@ export class Controls {
     if(!p)p=Array.from(pads).find(v=>v?.connected&&v.mapping==='standard'&&v.buttons.some(ordinary));
     if(!p)return;
     const pressed=p.buttons.map(ordinary);
+    this.buttonsDown=pressed.some(Boolean);
     let x=readStick(p.axes[0]),y=readStick(p.axes[1]);
     const hit=k=>pressed[k]&&!this.wasPad[k];
     if(this.padId===null){
       this.padId=p.index;this.game.toast('Controller ready · A select · B back');this.ignorePad=false;
     }
     if(this.ignorePad){
-      if(!pressed.some(Boolean))this.ignorePad=false;
+      if(!this.buttonsDown)this.ignorePad=false;
       this.wasPad=pressed;return;
     }
     if(pressed.some(Boolean)||Math.abs(x)+Math.abs(y)>.4) {

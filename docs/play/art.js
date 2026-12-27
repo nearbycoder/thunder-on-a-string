@@ -10,17 +10,37 @@ export const wrap=(x,n)=>((x%n)+n)%n;
 export const hash=n=>wrap(sin(n*172.23+15.13)*46253.431,1);
 export const ink='#092f47', cream='#fff4ce', honey='#ffbf26', red='#e33a21';
 export const images={};
-export async function preload(keys) {
-  return Promise.all(keys.map(async key=>{
-    if(images[key]) return;
-    const img=await readAsset(new URL('../art/'+key+'.webp',import.meta.url),async path=>{
+// Mobile sheets retain the full atlas layout. Crop coordinates below are
+// always authored in original art pixels, even on a smaller download.
+const originalSize={
+  bus:[1774,887],ridge:[2172,724],sails:[1312,1199],
+  pilot:[1774,887],laundry:[2172,724],clouds:[1536,1024]
+};
+let compact=false;
+export function useCompactArt(enabled){compact=enabled;}
+const pending=new Map();
+export function preload(keys){
+  return Promise.all(keys.map(key=>{
+    if(images[key])return;
+    if(!pending.has(key))pending.set(key,decode(key).finally(()=>pending.delete(key)));
+    return pending.get(key);
+  }));
+}
+async function decode(key){
+    const small=compact&&originalSize[key];
+    const path='../art/'+(small?'compact/':'')+key+'.webp';
+    const img=await readAsset(new URL(path,import.meta.url),async path=>{
       const image=new Image();
       image.src=path;
       await image.decode();
       return image;
     });
+    if(small){
+      img.ratioX=img.width/small[0];
+      img.ratioY=img.height/small[1];
+    }
     images[key]=img;
-    if(key==='clouds')images.mist=clouds.map(crop=>feather(img,crop,.095,.11));
+    if(key==='clouds')images.mist=clouds.map(crop=>feather(img,small?crop.map((v,i)=>Math.round(v*(i%2?img.ratioY:img.ratioX))):crop,.095,.11));
     if(key==='ridge')images.ledge=feather(img,[0,0,img.width,img.height],.13,0);
     if(key==='post'){
       const cells=[[3,145,666,421],[624,53,605,541],[9,715,682,434],[663,673,576,523]];
@@ -39,7 +59,6 @@ export async function preload(keys) {
         return canvas;
       });
     }
-  }));
 }
 // Blend the edges of the wide parallax layers at adjacent atlas frames.
 function feather(img,crop,dx,dy){
@@ -72,7 +91,11 @@ export function postage(c,number,x,y,width){
 }
 export function paintFrame(c,img,crop,x,y,w,h) {
   if(!img)return;
-  c.drawImage(img,...crop,x,y,w,h??w*crop[3]/crop[2]);
+  h??=w*crop[3]/crop[2];
+  if(img.ratioX){
+    const sx=img.ratioX,sy=img.ratioY;
+    c.drawImage(img,crop[0]*sx,crop[1]*sy,crop[2]*sx,crop[3]*sy,x,y,w,h);
+  }else c.drawImage(img,...crop,x,y,w,h);
 }
 export function rod(c,a,b,d,e,width,color) {
   c.beginPath(); c.moveTo(a,b); c.lineTo(d,e);
@@ -233,7 +256,7 @@ function laundry(c,x,y,w,t) {
     const tilt=sin(t*3+j)*.075;
     c.save();c.translate(a,b);c.rotate(-.23+tilt+(j-4)*-.048);
     c.transform(1,0,.16+sin(t*3.12+j)*.06,1,0,0);
-    if(images.laundry)c.drawImage(images.laundry,l,189,r-l,381,-width*.42,-h*.06,width,h);
+    paintFrame(c,images.laundry,[l,189,r-l,381],-width*.42,-h*.06,width,h);
     c.restore();
   } c.restore();
 }

@@ -5,12 +5,13 @@ import {littleKite} from './rig.js';
 import {bead,storm,hoop,column,scrap} from './weather.js';
 import * as L from './layout.js';
 
+export const sampleSky=branch=>skyNames[[0,2,2,0,1,2,3,2,1][branch]];
 export function sampler(canvas,id,s,time,opts){
   if(!canvas||!canvas.clientWidth)return;
   const c=canvas.getContext('2d');
   const t=opts.motion?1:time;
   const branch=id<90?Math.floor(id/10):id-90;
-  const back=images[skyNames[[0,2,2,0,1,2,3,2,1][branch]]]||images.valley;
+  const back=images[sampleSky(branch)]||images.valley;
   c.setTransform(2,0,0,2,0,0);
   c.save();
   c.drawImage(back,-11+sin(t*.14)*8,-19,266,149);

@@ -38,6 +38,32 @@ async function swap(mode,width,height){
    console.log(mode,width,'· Start, resume, first pointer Pause and first pointer Pull passed.');
  }finally{await page.close();}
 }
+async function receipt(){
+ const {page,press,connect,ctrl,view,errors}=await newPage(browser,url,{width:1280,height:720,mode:'pad'});
+ try{
+   await connect();await press('launch');
+   // The pad has been neutral for the whole flight. Activate the default
+   // button on the very first frame of the return. No release is pending.
+   const initial=await page.evaluate(()=>{
+     for(let i=0;i<300&&document.body.dataset.view!=='receipt';i++)window.rehearsal.step(125);
+     return [document.body.dataset.view,document.activeElement.dataset.act];
+   });
+   assert.deepEqual(initial,['receipt','shop']);
+   await ctrl(0);assert.equal(await view(),'shop','First input after a neutral landing');
+   await press('launch');await ctrl(0,true);
+   const held=await page.evaluate(()=>{
+     const r=window.rehearsal;
+     for(let i=0;i<300&&document.body.dataset.view!=='receipt';i++)r.step(125);
+     r.step(17,10);
+     return document.body.dataset.view;
+   });
+   assert.equal(held,'receipt','A held Pull must not activate the next menu');
+   await ctrl(0,false);assert.equal(await view(),'receipt');
+   await ctrl(0);assert.equal(await view(),'flight','Fly again after release');
+   assert.deepEqual(errors,[]);
+   console.log('Immediate controller selection on a neutral landing, held Pull and release passed.');
+ }finally{await page.close();}
+}
 async function activation(){
  const {page,press,advance,read,errors}=await newPage(browser,url,{width:568,height:320,mode:'keys'});
  try{
@@ -72,4 +98,5 @@ try{
    if(!process.argv[2]||process.argv.slice(2).includes(args[0]))await swap(...args);
  }
  if(!process.argv[2]||process.argv.includes('keys'))await activation();
+ if(!process.argv[2]||process.argv.includes('pad'))await receipt();
 }finally{await browser.close();server?.close();}

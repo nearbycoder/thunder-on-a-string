@@ -24,6 +24,10 @@ The 37 [individual performances](../docs/speech) also came from Sound. Pip is br
 
 The source stems for editing are 44.1 kHz MP3. The voices were cut to individual lines, high-passed at 78 Hz, level-matched, given short fades and encoded mono. Music and effects remain stereo. The production edit uses a separate stereo bus at 48 kHz, mixes captured event times with the voice takes, ducks ahead of speech, and soft-limits the loudest transients. The 720p release measures about −15.7 LUFS integrated and −1.5 dB true peak.
 
+## Mobile artwork
+
+Run `npm run art:mobile` with `cwebp` to rebuild the eight compact WebP deliveries in [docs/art/compact](../docs/art/compact) from the full-size art. The [encoder script](mobile.mjs) specifies the width and quality for each one. Keep the original aspect ratios and atlas positions. The renderer scales source rectangles for the compact sheets. The marketing cover and trailer captures keep their large originals.
+
 ## Recut the trailer
 
 From the repository root, provide Node 22+, Chrome, FFmpeg with libx264 and AAC, ffprobe and cwebp. Allow roughly 4 GB of scratch space for a full shoot. Build the game first if the Blood source has changed.

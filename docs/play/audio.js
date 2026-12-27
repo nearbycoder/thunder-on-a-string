@@ -21,7 +21,6 @@ export class Sound {
         const bus=()=>{const node=this.ctx.createGain();node.connect(master);return node};
         this.master=master;this.effects=bus();this.speech=bus();this.music=bus();this.duck=this.ctx.createGain();this.duck.connect(this.music);
         this.levels();
-        for(const f of fx)this.load(f);
       }catch{this.ctx=null;return;}
     }
     if(!this.active)return;
@@ -34,7 +33,8 @@ export class Sound {
     if(this.jobs.has(key))return this.jobs.get(key);
     if(this.cooldown.get(key)>performance.now())return null;
     const folder=lines[key]?'speech':fx.includes(key)?'sound':'music';
-    const job=assetBytes(new URL('../'+folder+'/'+key+'.mp3',import.meta.url))
+    const priority=folder==='speech'||key==='bead'||key==='launch'?'high':folder==='music'?'low':'auto';
+    const job=assetBytes(new URL('../'+folder+'/'+key+'.mp3',import.meta.url),priority)
       .then(bytes=>this.ctx.decodeAudioData(bytes))
       .then(buffer=>{this.cache.set(key,buffer);return buffer;})
       .catch(()=>{this.cooldown.set(key,performance.now()+12000);return null;})
@@ -59,7 +59,23 @@ export class Sound {
   }
   sync(){
     if(!this.ctx||!this.active||this.opts.mute)return;
-    if(this.request!==this.mode){this.request=this.mode;this.switchMusic(this.mode,++this.generation);}
+    if(this.opts.music&&this.request!==this.mode){
+      clearTimeout(this.opening);
+      const key=this.request=this.mode,gen=++this.generation;
+      // The first gesture also unlocks audio. Let a direct launch finish
+      // selecting its music before downloading a whole rooftop track.
+      if(key==='rooftop'&&!this.track){
+        this.opening=setTimeout(()=>{
+          if(!this.active||this.opts.mute||!this.opts.music){this.request=null;return;}
+          this.switchMusic(key,gen);
+        },220);
+      }else this.switchMusic(key,gen);
+    }
+    if(!this.opts.effects)return;
+    if(!this.primed){
+      this.primed=true;
+      for(const f of fx)if(f!=='breeze'&&f!=='storm')this.load(f);
+    }
     const air=this.rain?'storm':'breeze';
     if(this.air!==air){
       this.air=air;
@@ -122,7 +138,7 @@ export class Sound {
   voice(...ids){
     this.stopVoice();
     const task=++this.topic;
-    for(const id of ids)this.load(id);
+    if(!this.opts.mute&&this.opts.speech)for(const id of ids)this.load(id);
     const read=async()=>{
       if(!ids.length||task!==this.topic)return;
       const id=ids.shift(),line=lines[id];if(!line)return;

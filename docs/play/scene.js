@@ -1,5 +1,5 @@
 import * as L from './layout.js';
-import {images, preload, backdrop, foreground, hangar, postage, creature, skyNames, rod, disk, star, shine, wrap, clamp, mix, ink, cream, honey, red, hash, abs, round, floor, min, max, sin, cos, PI, TAU} from './art.js';
+import {images, backdrop, foreground, hangar, postage, creature, skyNames, rod, disk, star, shine, wrap, clamp, mix, ink, cream, honey, red, hash, abs, round, floor, min, max, sin, cos, PI, TAU} from './art.js';
 import {patterns} from './story.js';
 import {valley,crossing} from './return.js';
 import {Rig,littleKite} from './rig.js';

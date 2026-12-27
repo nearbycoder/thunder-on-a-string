@@ -1,7 +1,7 @@
 import {Engine,TICK} from './engine.js';
 import {Scene} from './scene.js';
-import {sampler} from './sampler.js';
-import {preload,skyNames,clamp,postage} from './art.js';
+import {sampler,sampleSky} from './sampler.js';
+import {images,preload,skyNames,clamp,postage,useCompactArt} from './art.js';
 import {Controls} from './input.js';
 import {Sound} from './audio.js';
 import {Saves,inspect,slots} from './save.js';
@@ -14,7 +14,23 @@ import {forecastLink,readForecast} from './forecast.js';
 
 const $=id=>document.getElementById(id);
 const {min,max,floor,round,ceil}=Math;
-const basics=['valley','sails','bus','ridge','pilot','laundry','clouds','pickups','cast','friends'];
+const basics=['valley','sails','bus','ridge','pilot','laundry','clouds','pickups'];
+const saveData=!!navigator.connection?.saveData;
+const compactArt=saveData||matchMedia('(max-width: 960px)').matches;
+useCompactArt(compactArt);
+document.body.classList.toggle('compact-art',compactArt);
+// Read only the current route from Blood. Do not fetch the rest of the
+// campaign to display the first roof. A saved flight needs its own sky
+// before the first frame, including a forecast or a carried letter.
+function skyArt(s){
+ const air=s[L.MODE]===1;
+ const route=air?s[L.START_ROUTE]:s[L.MODE]===3?5:s[L.ROUTE];
+ const keys=[air&&route===5?patterns[s[L.WEATHER]][2]:skyNames[route]];
+ if(route>0||s[L.ENDING]===3)keys.push('friends');
+ if(route===4&&air)keys.push('bloom');
+ if(s[L.PIN]||s[L.POST]&&[1,2].includes(s[L.MODE]))keys.push('post');
+ return keys;
+}
 function notice(msg) {
  const element=$('toast');
  element.textContent=msg;element.classList.add('visible');
@@ -25,10 +41,9 @@ function notice(msg) {
  },3000);
 }
 class Game {
-  constructor(engine) {
-    this.e=engine;this.s=engine.s;this.vault=new Saves(engine);
+  constructor(engine,vault,info) {
+    this.e=engine;this.s=engine.s;this.vault=vault;
     this.opts=this.vault.prefs(matchMedia('(prefers-reduced-motion:reduce)').matches);
-    const info=this.vault.restore();
     this.scene=new Scene($('sky'),engine,this.opts);
     this.inputs=new Controls(this);
     this.sound=new Sound(this.opts,line=>this.caption(line));
@@ -152,6 +167,35 @@ class Game {
       this.render(keep);
       if(name!=='pause'&&s[L.MODE]!==1)this.sound.cue('rooftop',s[L.MODE]===4);
     }
+    this.prepareSky();
+  }
+  prepareSky(){
+    const s=this.s,keys=skyArt(s);
+    this.loading=null;this.ui.removeAttribute('aria-busy');
+    if(!saveData&&s[L.CHAPTER]<20&&s[L.CHAPTER]%5===4){
+      // Warm the next patch only on its last contract. A failed prefetch
+      // will be retried on demand, so it must never block this flight.
+      const next=skyNames[1+floor(s[L.CHAPTER]/5)];
+      if(!images[next]||!images.friends)preload([next,'friends']).catch(()=>{});
+    }
+    if(keys.every(k=>images[k]))return;
+    const job=this.loading=preload(keys);
+    if(this.view==='flight'){
+      this.ui.setAttribute('aria-busy','true');
+      $('prompt').textContent='Unfolding the sky…';
+    }
+    const done=()=>{
+      if(this.loading!==job)return false;
+      this.loading=null;this.prev=0;this.ui.removeAttribute('aria-busy');
+      return true;
+    };
+    job.then(()=>{
+      if(done()&&this.view==='flight')this.instruments();
+    }).catch(()=>{
+      if(!done())return;
+      if(this.view==='flight')this.pause();
+      notice('Sky unavailable. Check the connection and try again.');
+    });
   }
   render(keep=null){
     const {e,s,opts,view}=this;
@@ -186,7 +230,13 @@ class Game {
       link.value=forecastLink(location.href,this.letter.weather,this.letter.seed);
       link.onclick=()=>link.select();
     }
-    if(view==='shop')sampler($('sampler'),this.node,s,this.scene.skyTime,opts);
+    if(view==='shop'){
+      const paint=()=>sampler($('sampler'),this.node,s,this.scene.skyTime,opts);
+      paint();
+      const keys=saveData?[]:[sampleSky(this.branch)];
+      if(this.branch===7)keys.push('friends');
+      if(keys.some(k=>!images[k]))preload(keys).then(paint).catch(()=>{});
+    }
     if(view==='home'||view==='shop')this.available=V.available(e);
     if(keep)for(const [name,[top,left]] of Object.entries(scrolls)){
       if(name==='branch-body'&&keep.includes('branch:')||name==='details'&&keep!=='refresh'||
@@ -205,7 +255,12 @@ class Game {
     }
   }
   illustrate(){
-    for(const sticker of this.ui.querySelectorAll('[data-sticker]')){
+    const stickers=this.ui.querySelectorAll('[data-sticker]');
+    if(stickers.length&&!images.stamps){
+      preload(['post']).then(()=>this.illustrate()).catch(()=>{});
+      return;
+    }
+    for(const sticker of stickers){
       const c=sticker.getContext('2d'),n=+sticker.dataset.sticker;
       c.clearRect(0,0,182,144);
       postage(c,n,91,72,n===0||n===2?181:155);
@@ -296,7 +351,7 @@ class Game {
       const k=input.dataset.volume;
       this.opts[k]=+input.value;
       input.nextElementSibling.value=input.value;
-      this.sound.levels();this.vault.setPrefs(this.opts);
+      this.sound.levels();this.sound.sync();this.vault.setPrefs(this.opts);
     }
   }
   updateSeed(){
@@ -563,6 +618,9 @@ class Game {
     this.prev=now;
     inputs.poll(now);
     if(this.view==='flight'){
+      // While a new sky decodes, a player may still pause or leave. The
+      // line clock and collision checks wait for visible targets.
+      if(this.loading)return;
       this.accum+=dt*(this.opts.slow?.7:1);
       const args=inputs.values();
       while(this.accum>=TICK&&s[L.MODE]===1) {
@@ -603,9 +661,13 @@ class Game {
   }
 }
 async function boot(){
- const [e]=await Promise.all([Engine.load(),preload(basics)]);
- const game=new Game(e);
- await preload([...skyNames.slice(1),'post']);
- game.illustrate();
+ const loadGame=async()=>{
+   const e=await Engine.load();
+   const vault=new Saves(e),info=vault.restore();
+   await preload(skyArt(e.s));
+   return {e,vault,info};
+ };
+ const [{e,vault,info}]=await Promise.all([loadGame(),preload(basics)]);
+ new Game(e,vault,info);
 }
 await boot();

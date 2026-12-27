@@ -15,7 +15,8 @@ From the repository root, run `npm run build` with Blood 0.0.24, followed by `np
 | `npm run test:site` | Marketing page, galleries, controls, voices, weather trick, player at both resolutions, captions, actual play link, pause and reload |
 | `npm run test:audio` | Real-time Web Audio bus capture, captions, loop and effect starts, gesture gating, mute and unmute |
 | `npm run test:accessibility` | axe-core audits of 33 states in each of three viewports, including captions on and off, Workshop, Guide, flight, ending and Afterrain |
-| `npm run test:network` | Simulated transfer failures for art, score, speech, Wasm and JS, restoration of a paused flight |
+| `npm run test:network` | Transfer failures and recovery, cold resumes of all five campaign skies and six forecasts, an in-transit letter and a deliberately slow sky |
+| `npm run test:startup` | Two fresh 390 × 844 Chrome sessions with a 6 Mbps download limit, 80 ms latency and Save Data on and off |
 | `npm run test:frames` | Live frame cadence and flight clock in early, storm, postgame and low power scenes |
 | `npm run test:media` | Full FFmpeg decode of all 54 MP3s and both trailers, image dimensions, frame counts, metadata, silent take with no repeated frames |
 | `npm run test:release` | Served project paths, content types, byte ranges, byte comparison and flight with the fetched Wasm |
@@ -27,6 +28,8 @@ Run one set of devices or another browser directly when isolating a problem.
 ```sh
 node tests/browser.mjs keys mouse pad phone tablet landscape
 MANUAL=1 node tests/browser.mjs keys phone
+SAVE_DATA=1 MANUAL=1 node tests/browser.mjs
+BROWSER=webkit node tests/skies.mjs
 BROWSER=webkit node tests/browser.mjs phone
 BROWSER=firefox node tests/browser.mjs keys
 BROWSER=webkit node tests/switch-input.mjs
@@ -43,12 +46,16 @@ export SITE=https://nearbycoder.github.io/thunder-on-a-string/
 node tests/public.mjs
 FULL=1 HD=1 node tests/site.mjs
 MANUAL=1 node tests/browser.mjs keys phone pad
+SAVE_DATA=1 MANUAL=1 node tests/browser.mjs
+BROWSER=webkit node tests/skies.mjs
 node tests/forecast.mjs
 node tests/post.mjs 390
 node tests/switch-input.mjs
 BROWSER=webkit node tests/switch-input.mjs
 node tests/accessibility.mjs
 node tests/network.mjs
+node tests/skies.mjs
+node tests/cold-start.mjs
 node tests/listen.mjs
 ```
 
@@ -62,11 +69,13 @@ The browser tests operate the actual page controls. In accelerated runs Playwrig
 
 [Browser save checks](tests/browser-save.mjs) include file download and upload, damaged import, confirmation and undo, restart, suspension, a second tab, an old checkpoint, restoration from the last good save, preference changes and denied storage. [Forecast](tests/forecast.mjs) and [airmail](tests/post.mjs) scripts start from legally earned late-game checkpoints. The forecast script stubs clipboard support and denial so the tests leave the system clipboard alone.
 
-[Mixed input checks](tests/switch-input.mjs) leave the standard controller connected after pausing and resuming with Start. The first contact from a mouse or touchscreen must pause the game. The test also checks that changing prompts preserves the button receiving the press, that a previous gamepad direction can be released, and that a non-pointer activation can hold and release a control. The compact keyboard case reaches the Workshop description and scrolls with an arrow key.
+[Mixed input checks](tests/switch-input.mjs) leave the standard controller connected after pausing and resuming with Start. The first contact from a mouse or touchscreen must pause the game. The test also checks that changing prompts preserves the button receiving the press, that a previous gamepad direction can be released, and that a non-pointer activation can hold and release a control. The compact keyboard case reaches the Workshop description and scrolls with an arrow key. A controller can select a menu item on the first frame of an automatic landing. An already held Pull must be released before it can select anything.
 
 [Accessibility checks](tests/accessibility.mjs) load axe-core from the locked developer dependencies into a test tab only. The checks include the visible-label match rule and evaluate 390 × 844, 1440 × 900 and 568 × 320 viewports. Automated audits catch specific problems. They cannot certify accessibility or replace testing with people who use assistive technology.
 
 [Network checks](tests/network.mjs) intercept the first transfer of selected assets inside the test browser. They verify one retry and actual music and speech playback. They then stop all attempts to load the simulation or a script and verify that Try again returns to the saved paused state without changing the flight.
+
+[Cold-start checks](tests/cold-start.mjs) measure time from navigation to the Launch button. The first unplayed roof must transfer less than 2 MiB, including art, fonts, code and Wasm. Music and speech wait for the first gesture. The script launches, catches rain and pauses. [Resume checks](tests/skies.mjs) watch the first canvas draw in a new browser context for each saved flight. A held-back forecast must accept Pause with zero time elapsed, then resume with the right background.
 
 ## Pacing sample
 

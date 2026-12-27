@@ -46,6 +46,8 @@ try{
  await page.waitForFunction(()=>window.cues.some(([loop,len])=>loop&&Math.abs(len-100)<.2)&&
    window.cues.some(([loop,len])=>!loop&&Math.abs(len-3.37)<.06));
  for(const name of once)assert.equal(hits[name],2,name);
+ assert.ok(!hits['rooftop.mp3'],'Launching directly should load only the flight score');
+ assert.ok(!hits['storm.mp3'],'First flight uses the breeze bed');
  await page.locator('[data-act=pause]').tap();
  const saved=await read();
  assert.equal(saved[L.MODE],1);

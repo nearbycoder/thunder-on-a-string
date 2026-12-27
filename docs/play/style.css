@@ -5,6 +5,8 @@ body{margin:0;user-select:none;-webkit-user-select:none;overscroll-behavior:none
 #ui{pointer-events:none}
 #loading{background:linear-gradient(135deg,#064568,#1688a2);display:grid;gap:20px;align-content:center;justify-items:center;font:400 1.4rem var(--title);color:var(--paper)}
 #loading img{max-width:500px;width:min(75vw,83vh)}
+.compact-art .face{background-image:url('../art/compact/cast.webp')}
+.compact-art .swatch{background-image:url('../art/compact/sails.webp')}
 #loading:has(#recovery:not([hidden])){gap:12px;text-align:center;padding-inline:12px}
 #loading:has(#recovery:not([hidden])) img{max-height:39vh;object-fit:contain}
 #recovery{display:flex;align-items:center;gap:24px;font-size:1.15rem}

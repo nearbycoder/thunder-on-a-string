@@ -10,9 +10,9 @@ export async function readAsset(url,read){
     return read(retry);
   }
 }
-export function assetBytes(url){
+export function assetBytes(url,priority='auto'){
   return readAsset(url,async path=>{
-    const response=await fetch(path);
+    const response=await fetch(path,{priority});
     if(!response.ok)throw Object.assign(Error('Could not load '+url.pathname),{status:response.status});
     const bytes=await response.arrayBuffer();
     if(!bytes.byteLength)throw Error('Empty asset');

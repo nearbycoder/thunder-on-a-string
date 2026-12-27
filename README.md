@@ -51,7 +51,9 @@ Progress autosaves locally during play, on major actions and when the page is hi
 
 **Settings → Save & restore** exports a JSON file, loads a checked backup, or starts fresh. A checksum detects accidental damage, and Blood validates the model, route, counters, inventory, prices and purchases. File imports do not earn offline time. Confirming an import or restart keeps one undo copy. A separate last good checkpoint protects routine autosaves. A tab that sees another tab’s save stops writing and offers to export its copy.
 
-Storage belongs to this browser, profile and site. Export before clearing site data or moving devices. If site storage is unavailable you can still play and export a file. No saves are uploaded. If a transfer drops, the game retries its artwork, sound or simulation once. A stalled launch offers a **Try again** button that leaves the save in place. Forecast links work after the story and ask before changing the selected weather.
+Storage belongs to this browser, profile and site. Export before clearing site data or moving devices. If site storage is unavailable you can still play and export a file. No saves are uploaded. Forecast links work after the story and ask before changing the selected weather.
+
+On a phone, the game loads smaller sprite sheets. It fetches later skies as you reach them. With Save Data enabled, it skips prefetching the next route. The line clock waits for the scenery. If a transfer drops, the game retries the artwork, sound or simulation once. A stalled launch offers a **Try again** button that leaves the save in place.
 
 ## Run locally
 
@@ -86,6 +88,7 @@ npm run test:site
 npm run test:audio
 npm run test:accessibility
 npm run test:network
+npm run test:startup
 npm run test:frames
 npm run test:media
 npm run test:release

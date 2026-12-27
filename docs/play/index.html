@@ -18,7 +18,10 @@
     <canvas id="sky" role="img" aria-label="Kite flight above the valley"></canvas>
     <div id="ui">
       <div id="loading">
-        <img src="../art/wordmark.webp" alt="Thunder on a String">
+        <picture>
+          <source media="(max-width: 960px)" srcset="../art/compact/wordmark.webp">
+          <img src="../art/wordmark.webp" alt="Thunder on a String">
+        </picture>
         <span role="status">Unwinding the string…</span>
         <div id="recovery" hidden>
           <button type="button" class="kite-btn">Try again</button>
