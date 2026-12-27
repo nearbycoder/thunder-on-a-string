@@ -5,8 +5,8 @@ import {serve} from '../tools/serve.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const server=await serve(),browser=await start();
-const base='http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/';
+const server=process.env.SITE?null:await serve(),browser=await start();
+const base=process.env.SITE||'http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/';
 const errors=[];
 try{
  const page=await browser.newPage({viewport:{width:1440,height:900}});
@@ -72,4 +72,4 @@ try{
  assert.ok(result.started.filter(a=>a[2]).length>=3);
  assert.ok(result.started.length>25);
  assert.deepEqual(errors,[]);
-}finally{await browser.close();server.close();}
+}finally{await browser.close();server?.close();}

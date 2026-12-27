@@ -16,7 +16,7 @@ p+p{margin-top:.94em}
 .mark{width:100%;height:auto;display:block;filter:drop-shadow(0 .42vw .3vw #061f2a8c)}
 .title nav{display:flex;gap:1vw;align-items:center;justify-content:center;margin:.8vw auto 0}
 .title .kite-btn{padding:.61em 1.02em;font-size:clamp(1rem,1.98vw,2.55rem);gap:.45em;min-height:46px;white-space:nowrap;line-height:1.07;box-shadow:0 4px var(--base),0 6px var(--ink),0 9px 11px #0925325c}
-.kite-btn.start{--bg:#d83a22;--base:#9a2718;--fg:#fff8d9}
+.kite-btn.start{--bg:var(--red);--base:#9a2718;--fg:#fff8d9}
 .title .icon{width:1.24em;height:1.24em}
 .down{position:absolute;bottom:9%;right:5.3vw;z-index:2;display:inline-flex;align-items:center;gap:.7em;min-height:46px;padding:.6em 1.12em;border:1.7px solid #ffecc9;box-shadow:0 4px #092c40,0 8px 12px #28173171;color:#fff5d0;background:#0a3449;border-radius:42px 37px 45px 33px;transform:rotate(-2deg);font:700 clamp(1.05rem,1.35vw,1.48rem)/1 var(--label);text-decoration:none}
 .down svg{color:var(--gold);width:1.15em}

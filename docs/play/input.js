@@ -1,14 +1,24 @@
 import * as L from './layout.js';
 const held={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'brake',ArrowRight:'fast',KeyW:'up',KeyS:'down',KeyA:'brake',KeyD:'fast',Space:'pull',ShiftLeft:'ride',ShiftRight:'ride'};
 const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
-const choices=()=>[...document.querySelectorAll('#ui :is(button:not(:disabled),a[href],input:not([hidden]))')].filter(b=>b.offsetWidth&&b.offsetHeight);
+const actionable=':is(button:not(:disabled),a[href],input:not([hidden]),[data-reader][tabindex="0"])';
+const choices=()=>[...document.querySelectorAll('#ui '+actionable)].filter(b=>b.offsetWidth&&b.offsetHeight);
+function updateReaders(){
+  // Long descriptions can end up in their own scroller on a short screen.
+  // Give those panes a Tab stop when no control inside can get focus.
+  for(const el of [...document.querySelectorAll('[data-reader]')].reverse()){
+    const scrollable=el.scrollHeight>el.clientHeight+1&&['scroll','auto'].includes(getComputedStyle(el).overflowY);
+    if(scrollable&&![...el.querySelectorAll(actionable)].some(b=>b.offsetWidth&&b.offsetHeight))el.tabIndex=0;
+    else el.removeAttribute('tabindex');
+  }
+}
 const focus=(b)=>{if(!b)return;b.focus({preventScroll:true});b.scrollIntoView({block:'nearest',inline:'nearest'});};
 function adjustSlider(el,change) {
   el.value=Number(el.value)+change;
   el.dispatchEvent(new Event('input',{bubbles:true}));
 }
 function readingPane(){
-  const owner=document.activeElement?.closest('.details,.wardrobe,.location,.road,.branches,.branch-body');
+  const owner=document.activeElement?.closest('.details,.wardrobe,.location,.road,.branches,.branch-body,.panel-body');
   const areas=[owner,...document.querySelectorAll('.map-grid,.panel-body,.details,.branch-body,.location,.wardrobe,.mission')];
   return areas.find(el=>el&&el.scrollHeight>el.clientHeight+2&&!['hidden','clip'].includes(getComputedStyle(el).overflowY));
 }
@@ -20,6 +30,11 @@ function next(dir,step=1){
   if(!dir)return focus(buttons[(idx+step+buttons.length)%buttons.length]);
   const [dx,dy]=dir;
   if(active.matches('input[type=range]')&&dx)return adjustSlider(active,dx*5);
+  if(dy&&active.matches('[data-reader]')){
+    const start=active.scrollTop;
+    active.scrollTop+=dy*46;
+    if(active.scrollTop!==start)return;
+  }
   const box=active.getBoundingClientRect();
   let best=null,value=Infinity;
   for(let el of buttons) {
@@ -41,6 +56,8 @@ export class Controls {
     this.keys=new Set();this.pointers=new Map();this.locks=new Set();
     this.axis=0;this.throttle=0;this.padId=null;this.padButtons=[];this.aim=-1;
     this.wasPad=[];this.trigger=false;this.lastMotion=0;this.edge=0;
+    window.addEventListener('resize',updateReaders);
+    document.fonts.ready.then(updateReaders);
     window.addEventListener('keydown',ev=>this.keydown(ev));
     window.addEventListener('keyup',ev=>this.keys.delete(ev.code));
     window.addEventListener('blur',()=>{this.clear();if(game.view==='flight')game.pause();});
@@ -57,6 +74,18 @@ export class Controls {
     });
     root.addEventListener('contextmenu',ev=>{if(game.view==='flight')ev.preventDefault();});
     root.addEventListener('click',ev=>{
+      // Switch and speech tools can send a single activation without a
+      // pointer press or release. Use a second activation to let go.
+      const hold=ev.target.closest('[data-hold]');
+      if(hold&&game.view==='flight'&&ev.detail===0&&!ev.pointerType){
+        if(ev.isTrusted)game.unlock();
+        const name=hold.dataset.hold;
+        if(name==='up'||name==='down'){
+          this.aim=-1;this.locks.delete(name==='up'?'down':'up');
+        }
+        this.toggleHold(name);
+        return;
+      }
       const b=ev.target.closest('[data-act]');
       if(!b||b.disabled)return;
       if(ev.isTrusted)game.unlock();
@@ -64,16 +93,27 @@ export class Controls {
     });
     window.addEventListener('gamepaddisconnected',ev=>{if(this.padId===ev.gamepad.index)this.disconnect();});
   }
+  toggleHold(name){
+    if(this.locks.has(name))this.locks.delete(name);
+    else{
+      this.locks.add(name);
+      if(name==='pull')this.trigger=true;
+    }
+  }
   focus(previous=null){
+    updateReaders();
     let b=previous?choices().find(el=>el.dataset.act===previous):null;
     b=b||document.querySelector('[data-first]')||choices()[0];
     if(this.mode==='pad'||this.mode==='keys'&&(document.body.classList.contains('kb')||!previous))focus(b);
   }
   type(mode) {
     if(mode===this.mode)return;
+    if(this.mode==='pad'){
+      this.axis=0;this.throttle=0;this.padButtons=[];
+    }
     this.mode=mode;
     document.body.classList.toggle('stick',mode==='pad');
-    if(this.game.view==='flight')this.game.hud();
+    if(this.game.view==='flight')this.game.controlHints();
     if(mode==='pad'&&!document.querySelector('#ui :focus'))this.focus();
   }
   point(e){
@@ -101,7 +141,9 @@ export class Controls {
       if(held[e.code]){
         e.preventDefault();
         this.keys.add(e.code);
-        if(['up','down'].includes(held[e.code]))this.aim=-1;
+        if(['up','down'].includes(held[e.code])){
+          this.aim=-1;this.locks.delete('up');this.locks.delete('down');
+        }
         if(held[e.code]==='pull'&&!e.repeat)this.trigger=true;
       }
       return;
@@ -132,7 +174,7 @@ export class Controls {
     const g=this.game;
     document.body.classList.remove('kb');
     if(e.pointerType==='touch'||e.pointerType==='pen')this.type('touch');
-    else if(this.mode==='pad')this.type('keys');
+    else this.type('keys');
     g.unlock();
     if(g.view!=='flight'||e.target.closest('[data-act]'))return;
     let b=e.target.closest('[data-hold]'),name=b?.dataset.hold;
@@ -147,7 +189,8 @@ export class Controls {
       this.aim=-1;this.locks.delete(name==='up'?'down':'up');
     }
     if(name!=='aim'&&g.opts.latch){
-      if(this.locks.has(name))this.locks.delete(name);else this.locks.add(name);
+      this.toggleHold(name);
+      return;
     }else{
       this.pointers.set(e.pointerId,name);
       try{e.target.setPointerCapture(e.pointerId);}catch{}

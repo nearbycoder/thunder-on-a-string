@@ -2,7 +2,7 @@
 @font-face{font-family:Barlow;src:url("fonts/barlow.woff2") format("woff2");font-weight:700;font-display:swap}
 @font-face{font-family:Nunito;src:url("fonts/nunito-sans.woff2") format("woff2");font-weight:200 1000;font-display:swap}
 @font-face{font-family:Fraunces;src:url("fonts/fraunces.woff2") format("woff2");font-weight:100 900;font-display:swap}
-:root{color-scheme:light;--paper:#fff2cc;--paper2:#ffe3a2;--gold:#ffc344;--ink:#0b3449;--sea:#075874;--navy:#092b40;--red:#d73c24;--brick:#a83121;--foam:#8ce7ec;--font:'Nunito',system-ui,sans-serif;--title:'Lilita','Arial Rounded MT Bold',sans-serif;--label:'Barlow',Impact,sans-serif;--reading:'Fraunces',Georgia,serif;font:700 16px/1.4 var(--font);color:var(--ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+:root{color-scheme:light;--paper:#fff2cc;--paper2:#ffe3a2;--gold:#ffc344;--ink:#0b3449;--sea:#075874;--navy:#092b40;--red:#c6321e;--brick:#a83121;--foam:#8ce7ec;--font:'Nunito',system-ui,sans-serif;--title:'Lilita','Arial Rounded MT Bold',sans-serif;--label:'Barlow',Impact,sans-serif;--reading:'Fraunces',Georgia,serif;font:700 16px/1.4 var(--font);color:var(--ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
 *{box-sizing:border-box}
 body,h1,h2,h3,p,figure,ul,ol{margin:0}
 h1,h2,h3{font:400 1.6rem/1 var(--title);letter-spacing:.003em}

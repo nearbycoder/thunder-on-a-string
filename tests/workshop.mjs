@@ -8,8 +8,8 @@ import {slots,envelope,preferences} from '../docs/play/save.js';
 import * as L from '../docs/play/layout.js';
 import assert from 'node:assert/strict';
 
-const server=await serve(),browser=await start(process.env.BROWSER||'chrome');
-const url='http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/play/';
+const server=process.env.SITE?null:await serve(),browser=await start(process.env.BROWSER||'chrome');
+const url=(process.env.SITE||'http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/')+'play/';
 const {after}=await book();
 const model=await load();model.s.set(after);
 for(let j=0;j<90;j++)assert.ok(model.owned(j));
@@ -49,4 +49,4 @@ try{
   }catch(e){console.error(mode,width,d.errors);await d.image('.work/failures','late-'+mode+width);throw e;}
   finally{await page.close();}
  }
-}finally{await browser.close();server.close();}
+}finally{await browser.close();server?.close();}

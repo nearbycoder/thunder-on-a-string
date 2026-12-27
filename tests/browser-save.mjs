@@ -5,8 +5,8 @@ import * as L from '../docs/play/layout.js';
 import {slots,inspect,envelope} from '../docs/play/save.js';
 import assert from 'node:assert/strict';
 
-const server=await serve(),browser=await start(process.env.BROWSER||'chrome');
-const url='http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/play/';
+const server=process.env.SITE?null:await serve(),browser=await start(process.env.BROWSER||'chrome');
+const url=(process.env.SITE||'http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/')+'play/';
 const ready=(d,value)=>d.page.waitForFunction(name=>document.body?.dataset.view===name,value,{polling:20,timeout:3500});
 const q=await load();
 try{
@@ -93,4 +93,4 @@ try{
  assert.match(await unsupported.locator('.panel').textContent(),/unavailable/i);
  assert.deepEqual(errors,[]);await unsupported.close();
  console.log('Recovered backup and storage-disabled session passed.');
-}finally{await browser.close();server.close();}
+}finally{await browser.close();server?.close();}

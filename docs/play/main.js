@@ -167,7 +167,7 @@ class Game {
       pause:()=>V.pause(e,this.resuming),
       shop:()=>V.shop(e,this.branch,this.node),
       routes:()=>V.atlas(e,this.route,this.wing),
-      post:()=>V.postOffice(e,this.stop),
+      post:()=>V.postOffice(e,this.stop,this.postWing),
       share:()=>V.postcard(this.letter,true),inbox:()=>V.postcard(this.letter,false),
       book:()=>V.book(e,this.page),postmarks:()=>V.stamps(e),
       settings:()=>V.settings(opts,this.inputs.padId!==null),
@@ -364,10 +364,15 @@ class Game {
     }
     if(act==='post'){
       if(s[L.MODE]===1||!s[L.ENDING])return;
-      this.updateSeed();this.stop=Number.isInteger(n)?n:s[L.WEATHER];this.show('post');return;
+      this.updateSeed();
+      this.postWing=this.view==='routes'&&(this.wing===0||e.owned(49+this.wing))?this.wing:s[L.WING];
+      this.stop=Number.isInteger(n)?n:s[L.WEATHER];this.show('post');return;
     }
     if(act==='post-stop'){this.stop=n;this.render(action);return;}
-    if(act==='dispatch')return this.launch(n);
+    if(act==='dispatch'){
+      if(this.view==='post'&&!e.cmd(7,this.postWing))return;
+      return this.launch(n);
+    }
     if(act==='wear-pin'){
       if(e.cmd(14,1-s[L.PIN])){this.save();this.render(action);sound.fx('sew',.55);}
       return;
@@ -477,10 +482,23 @@ class Game {
   }
   hud(){
     this.mounted='flight';
-    this.ui.innerHTML=V.hud(this.e,this.opts,this.inputs.mode);
+    this.ui.innerHTML=V.hud(this.e);
     this.controls=[...this.ui.querySelectorAll('[data-hold]')];
     this.nodes=Object.fromEntries([...this.ui.querySelectorAll('[data-value]')].map(el=>[el.dataset.value,el]));
+    this.controlHints();
     this.instruments();
+  }
+  controlHints(){
+    // A pointer can arrive while the previous device is still connected.
+    // Keep the target button alive from pointerdown through click.
+    const mode=this.inputs.mode,pad=mode==='pad';
+    const labels={up:'↑',down:'↓',pull:pad?'A':'Space',ride:pad?'B':'Shift'};
+    this.ui.querySelector('.instrument').dataset.pad=mode;
+    for(const b of this.controls){
+      const hint=b.querySelector('kbd');
+      hint.hidden=mode==='touch';
+      hint.textContent=mode==='touch'?'':labels[b.dataset.hold];
+    }
   }
   hint(){
     const {s,inputs}=this;
@@ -531,7 +549,11 @@ class Game {
     $('left-line').style.width=clamp(left/s[L.MAX_LINE])*100+'%';
     this.ui.classList.toggle('charged',s[L.GUST]>0||s[L.WATCH]>0);
     this.ui.classList.toggle('low',left<4);
-    for(let b of this.controls)b.classList.toggle('pressed',inputs.hold(b.dataset.hold));
+    for(const b of this.controls){
+      const pressed=inputs.hold(b.dataset.hold);
+      b.classList.toggle('pressed',pressed);
+      if(b.getAttribute('aria-pressed')!==String(pressed))b.setAttribute('aria-pressed',String(pressed));
+    }
   }
   frame(now){
     requestAnimationFrame(this.frame);
@@ -586,8 +608,4 @@ async function boot(){
  await preload([...skyNames.slice(1),'post']);
  game.illustrate();
 }
-boot().catch(error=>{
-  console.error(error);
-  if($('loading'))$('loading').innerHTML='<p>The wind dropped while loading.</p><button class="kite-btn" id="retry">Try again</button><a href="../">Game site</a>';
-  if($('retry'))$('retry').onclick=()=>location.reload();
-});
+await boot();

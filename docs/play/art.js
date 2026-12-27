@@ -1,6 +1,7 @@
 // Paint layers and rigging. All coordinates are CSS pixels after the
 // viewport transform. The model uses meters and an upward-positive wind lane.
 import * as L from './layout.js';
+import {readAsset} from './assets.js';
 export const {PI, sin, cos, max, min, abs, round, floor, hypot}=Math;
 export const TAU=PI*2, skyNames=['valley','orchard','shoal','stormsky','oculus','bloom'];
 export const clamp=(x,l=0,h=1)=>min(h,max(l,x));
@@ -12,9 +13,12 @@ export const images={};
 export async function preload(keys) {
   return Promise.all(keys.map(async key=>{
     if(images[key]) return;
-    const img=new Image();
-    img.src=new URL('../art/'+key+'.webp',import.meta.url);
-    await img.decode();
+    const img=await readAsset(new URL('../art/'+key+'.webp',import.meta.url),async path=>{
+      const image=new Image();
+      image.src=path;
+      await image.decode();
+      return image;
+    });
     images[key]=img;
     if(key==='clouds')images.mist=clouds.map(crop=>feather(img,crop,.095,.11));
     if(key==='ridge')images.ledge=feather(img,[0,0,img.width,img.height],.13,0);

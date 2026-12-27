@@ -1,4 +1,5 @@
 import {lines} from './lines.js';
+import {assetBytes} from './assets.js';
 
 const volume=x=>Math.pow(x/100,1.38);
 const pans={bead:.12,whizz:-.16,whale:.18,sew:-.09};
@@ -6,6 +7,8 @@ const fx=['bead','bank','launch','rumble','snap','sew','whale','whizz','breeze',
 export class Sound {
   constructor(opts,show){
     this.opts=opts;this.show=show;this.cache=new Map();this.jobs=new Map();this.active=true;
+    this.cooldown=new Map();
+    window.addEventListener('online',()=>{this.cooldown.clear();this.sync();});
     this.mode='rooftop';this.rain=false;this.intensity=0;this.generation=0;this.topic=0;this.bag=[];
   }
   unlock(){
@@ -29,12 +32,13 @@ export class Sound {
     if(!this.ctx)return null;
     if(this.cache.has(key))return this.cache.get(key);
     if(this.jobs.has(key))return this.jobs.get(key);
+    if(this.cooldown.get(key)>performance.now())return null;
     const folder=lines[key]?'speech':fx.includes(key)?'sound':'music';
-    const job=fetch(new URL('../'+folder+'/'+key+'.mp3',import.meta.url))
-      .then(r=>{if(!r.ok)throw Error('Missing sound');return r.arrayBuffer()})
+    const job=assetBytes(new URL('../'+folder+'/'+key+'.mp3',import.meta.url))
       .then(bytes=>this.ctx.decodeAudioData(bytes))
       .then(buffer=>{this.cache.set(key,buffer);return buffer;})
-      .catch(()=>null).finally(()=>this.jobs.delete(key));
+      .catch(()=>{this.cooldown.set(key,performance.now()+12000);return null;})
+      .finally(()=>this.jobs.delete(key));
     this.jobs.set(key,job);
     return job;
   }
@@ -60,7 +64,8 @@ export class Sound {
     if(this.air!==air){
       this.air=air;
       this.load(air).then(buf=>{
-        if(!buf||this.air!==air)return;
+        if(this.air!==air)return;
+        if(!buf){this.air=null;return;}
         this.retire(this.ambient);
         this.ambient=this.play(buf,this.effects,0,1,true);
         this.gain(this.ambient.gain,this.rain?.47:.24,.4);
@@ -74,7 +79,8 @@ export class Sound {
   }
   async switchMusic(key,gen){
     const buf=await this.load(key);
-    if(!buf||gen!==this.generation)return;
+    if(gen!==this.generation)return;
+    if(!buf){this.request=null;return;}
     this.positions??={};
     if(this.track)this.positions[this.trackKey]=(this.ctx.currentTime-this.at)%this.track.node.buffer.duration;
     this.retire(this.track);

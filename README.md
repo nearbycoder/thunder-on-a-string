@@ -29,9 +29,9 @@ This is a single-player incremental flight game by NearbyCoder. The first flight
 | Scroll | Swipe or wheel | Page Up, Page Down, Home, End | Right stick |
 | Back | Back or close button | Esc | B / east |
 
-In the Eye and on postal routes there are no copper hoops. The Ride control becomes a brake. Press a button to connect a standard gamepad. Disconnecting the active controller pauses the flight. Some browsers require a click, tap or keypress for sound. M toggles mute in flight.
+In the Eye and on postal routes there are no copper hoops. The Ride control becomes a brake. Press a button to connect a standard gamepad. You can change devices mid-flight. Disconnecting the active controller pauses the flight. Some browsers require a click, tap or keypress for sound. M toggles mute in flight.
 
-In **Settings**, turn on sticky on-screen controls to replace holds with taps. Slower wind, wider catches, automatic slingshots and guided steering can be combined without losing rewards. You can still take the controls while guided. After three unsuccessful flights of more than ten seconds on a story goal, Bram offers help. The last seal always needs your pull.
+In **Settings**, turn on sticky on-screen controls to replace holds with taps. For switch and speech tools that send a single click, activate a flight control once to hold it and again to release it. Slower wind, wider catches, automatic slingshots and guided steering can be combined without losing rewards. You can still take the controls while guided. After three unsuccessful flights of more than ten seconds on a story goal, Bram offers help. The last seal always needs your pull.
 
 There are individual music, effects and speech levels, captions, high contrast, fewer flashes, reduced motion, a 30 fps low power option and a switch for flight tips. Check **Guide → Journal** for the quilt, past conversations and career records.
 
@@ -51,7 +51,7 @@ Progress autosaves locally during play, on major actions and when the page is hi
 
 **Settings → Save & restore** exports a JSON file, loads a checked backup, or starts fresh. A checksum detects accidental damage, and Blood validates the model, route, counters, inventory, prices and purchases. File imports do not earn offline time. Confirming an import or restart keeps one undo copy. A separate last good checkpoint protects routine autosaves. A tab that sees another tab’s save stops writing and offers to export its copy.
 
-Storage belongs to this browser, profile and site. Export before clearing site data or moving devices. If site storage is unavailable you can still play and export a file. No saves are uploaded. Forecast links work after the story and ask before changing the selected weather.
+Storage belongs to this browser, profile and site. Export before clearing site data or moving devices. If site storage is unavailable you can still play and export a file. No saves are uploaded. If a transfer drops, the game retries its artwork, sound or simulation once. A stalled launch offers a **Try again** button that leaves the save in place. Forecast links work after the story and ask before changing the selected weather.
 
 ## Run locally
 
@@ -84,6 +84,8 @@ npm run test:browser
 npm run test:flight
 npm run test:site
 npm run test:audio
+npm run test:accessibility
+npm run test:network
 npm run test:frames
 npm run test:media
 npm run test:release

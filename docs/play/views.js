@@ -28,7 +28,6 @@ const bank=s=>`<span class="wallet">${drop()}<b data-value="rain">${fmt(s[L.RAIN
 const sentence=(s)=>`<div class="overline">${icon('map')} ${routes[s[L.ROUTE]][0]} <span class="dot">✦</span> ${s[L.ROUTE]===5?'Seed '+s[L.SEED]:'Stop '+pad(s[L.ROUTE]+1)}</div>`;
 const gear=opts=>tiny('mute',opts.mute?'mute':'volume',opts.mute?'Unmute':'Mute','sound-toggle')+tiny('settings','gear','Settings');
 const flag=n=>`<span class="count-pin">${n}</span>`;
-const chip=(key)=>`<kbd>${key}</kbd>`;
 const numOf=e=>stitches.filter(a=>e.owned(a.id)).length;
 export function available(e){
   let count=0;
@@ -76,14 +75,13 @@ export function home(e,o,padMode,canSave){
     ${!canSave?'<div class="alert">No local storage · Export to keep your game</div>':''}
   </div>`;
 }
-export function hud(e,o,mode){
+export function hud(e){
   const s=e.s,ch=s[L.CHAPTER],route=s[L.START_ROUTE],free=ch>20||floor(ch/5)!==route;
   let obj=mission(s,L)[0];
   if(route===5)obj=s[L.POST]?'Airmail':patterns[s[L.WEATHER]][0];
   const timed=route===5;
-  const keys=mode==='pad'?['↑','↓','A','B']:mode==='touch'?['','','','']:['↑','↓','Space','Shift'];
-  const press=(key,label,i,svg)=>`<button type="button" data-hold="${key}" aria-label="${label}" class="ctrl ctrl-${key}">${icon(svg)}<span>${label}</span>${keys[i]?chip(keys[i]):''}</button>`;
-  return `<div class="instrument" data-pad="${mode}">
+  const press=(key,label,svg)=>`<button type="button" data-hold="${key}" class="ctrl ctrl-${key}">${icon(svg)}<span>${label}</span><kbd hidden></kbd></button>`;
+  return `<div class="instrument">
    <div class="flight-top">
     <div class="gauge">
       <div class="gauge-icon">${icon('kite')}</div>
@@ -99,11 +97,11 @@ export function hud(e,o,mode){
     </div>
    </div>
    <div class="flight-bottom">
-      <div class="steer">${press('up','Rise',0,'up')}${press('down','Dive',1,'down')}</div>
+      <div class="steer">${press('up','Rise','up')}${press('down','Dive','down')}</div>
       <div class="ticker"><div id="prompt"></div>
         <div class="spool"><span>${icon('bolt')}<b data-value="charge">0%</b></span><div class="cord"><i id="filled"></i></div></div>
       </div>
-      <div class="maneuver">${press('ride',route===4||s[L.POST]?'Brake':'Ride',3,'wind')}${press('pull','Pull',2,'pull')}</div>
+      <div class="maneuver">${press('ride',route===4||s[L.POST]?'Brake':'Ride','wind')}${press('pull','Pull','pull')}</div>
    </div>
   </div>`;
 }
@@ -111,7 +109,7 @@ export function shell(title,sub,body,foot,opts={}){
   const {style='',back='back',side='',first=''}=opts;
   return `<div class="shade"><section class="panel ${style}" role="dialog" aria-labelledby="panel-title" aria-modal="true">
     <header>${sub?`<div class="eyebrow">${sub}</div>`:''}<h2 id="panel-title">${title}</h2>${side}${back?tiny(back,'close','Back','close'):''}</header>
-    <div class="panel-body">${body}</div>${foot?`<footer>${foot}</footer>`:''}
+    <div class="panel-body" data-reader role="region" aria-label="${title} details">${body}</div>${foot?`<footer>${foot}</footer>`:''}
     ${first}
   </section></div>`;
 }
@@ -172,7 +170,7 @@ export function shop(e,category,id){
  const list=work.map(([name],i)=>{
   const a=stitches.slice(i*10,i*10+10), count=a.filter(o=>e.owned(o.id)).length;
   const can=a.some(o=>e.quote(o.id,1)===0)||e.quote(90+i,1)===0;
-  return `<button data-act="branch:${i}" aria-pressed="${i===category}" class="branch ${i===category?'chosen':''}">${patch(i,41)}<span>${name}<small>${count}/10</small></span>${can?'<i aria-label="Affordable stitch"></i>':''}</button>`;
+  return `<button data-act="branch:${i}" aria-pressed="${i===category}" class="branch ${i===category?'chosen':''}">${patch(i,41)}<span>${name}<small>${count}/10</small></span>${can?'<i role="img" aria-label="Affordable stitch"></i>':''}</button>`;
  }).join('');
  const [name,purpose,,per]=work[category];
  const lvl=s[L.REPEAT+category], repeat=id>=90;
@@ -211,7 +209,7 @@ export function shop(e,category,id){
        <div class="tier">${node(3)}${node(5)}${node(6)}${node(4)}</div><div class="tier">${node(7)}${node(8)}</div><div class="tier">${node(9)}</div>
      </div>
    </article>
-   <aside class="details" aria-live="polite" data-quantity="${many}">
+   <aside class="details" data-reader aria-label="Stitch preview" aria-live="polite" data-quantity="${many}">
      <div class="emblem" aria-hidden="true"><canvas id="sampler" width="488" height="192"></canvas>${patch(category,54)}</div><div class="eyebrow">${active}</div>
      <h3>${st.name}</h3><p>${st.text}</p>
      <div class="spacer"></div>
@@ -234,7 +232,7 @@ export function atlas(e,route,wing) {
   const rules=seed&&!locked?`<div class="forecast">
     <div class="pattern-select">${tiny('weather:-1','left','Previous forecast')}<b>${patterns[s[L.WEATHER]][0]}</b>${tiny('weather:1','right','Next forecast')}</div>
     <p>${patterns[s[L.WEATHER]][1]} Earn stamps at ${[1,2,3].map(k=>fmt(e.stamp(k))).join(' / ')} points. Hold Ride to stay out for the full 45 seconds.</p>
-    <div class="seed"><label for="seed">Seed</label>${tiny('seed:-1','left','Previous seed')}<input type="text" inputmode="numeric" id="seed" value="${s[L.SEED]}" maxlength="6" aria-label="Forecast number" autocomplete="off">${tiny('seed:1','right','Next seed')}${tiny('shuffle','replay','Random seed')}</div>
+    <div class="seed"><label for="seed">Seed</label>${tiny('seed:-1','left','Previous seed')}<input type="text" inputmode="numeric" id="seed" value="${s[L.SEED]}" maxlength="6" aria-label="Seed · forecast number" autocomplete="off">${tiny('seed:1','right','Next seed')}${tiny('shuffle','replay','Random seed')}</div>
     <small>Weather best · ${fmt(s[L.BEST_SKY+s[L.WEATHER]])} &nbsp; All-time · ${fmt(s[L.SKY_SCORE])}</small>
     <div class="forecast-actions"><button class="text-btn" data-act="postmarks">${icon('flag')} Stamp book · ${s[L.STAMP_COUNT]} / 18</button>${link('share','Share sky','mail')}</div>
     ${postLink(s)}
@@ -243,7 +241,7 @@ export function atlas(e,route,wing) {
   return shell('Sky routes','Pilot log · '+s[L.PAGES]+' / 4 patches',
     `<div class="map-grid">
     ${rail('road','route','Sky routes',pages)}
-    <div class="location"><div class="destination" style="background-image:url(../art/${seed&&!locked?patterns[s[L.WEATHER]][2]:skyNames[route]}.webp)">
+    <div class="location" data-reader role="region" aria-label="Route details"><div class="destination" style="background-image:url(../art/${seed&&!locked?patterns[s[L.WEATHER]][2]:skyNames[route]}.webp)">
       ${badge(locked?'Locked':selected?'Flying here':'Choose stop')}
       <h3>${routes[route][0]}</h3></div>
       <p>${routes[route][1]}</p>
@@ -279,7 +277,7 @@ export function stamps(e){
      <button data-act="ribbon:${i}" aria-pressed="${i===s[L.RIBBON]}" ${!level?'disabled':''} style="--a:${a};--b:${b}">
      <i class="silk"></i><span><b>${name}</b><small>${title}</small></span>
      ${!level?icon('lock'):i===s[L.RIBBON]?icon('check'):icon('flag')}</button>
-     ${i&&i<7?`<div class="marks" aria-label="${level} of 3 stamps">${rating}</div>`:''}
+     ${i&&i<7?`<div class="marks" role="img" aria-label="${level} of 3 stamps">${rating}</div>`:''}
      ${best?`<button class="best-seed" data-act="revisit:${i-1}"><b>${fmt(best)} pts</b><small>Seed ${s[L.BEST_SEED+i-1]} ${icon('right')}</small></button>`:''}
     </div>`;
  }).join('');
@@ -414,12 +412,12 @@ function letter(s,i){
    <p>${open?body:'Deliver three out of four letters in a single run to hear back from '+(name.startsWith('The ')?'the '+name.slice(4):name)+'.'}</p>
    ${open?`<p class="signature">${name}</p>`:''}</section>`;
 }
-export function postOffice(e,i){
+export function postOffice(e,i,wing){
  const s=e.s,[place,detail]=post[i],record=s[L.MAIL_BEST+i];
  const total=e.call('post');
  const ribbon=post.map(([name],j)=>{
    const n=s[L.MAIL_BEST+j];
-   return `<button aria-label="${name}, ${n} of 4 letters" data-act="post-stop:${j}" class="${n>=3?'delivered':''}" aria-pressed="${i===j}">${n===4?icon('star'):n===3?icon('check'):pad(j+1)}</button>`;
+   return `<button aria-label="${pad(j+1)} · ${name}, ${n} of 4 letters" data-act="post-stop:${j}" class="${n>=3?'delivered':''}" aria-pressed="${i===j}">${n===4?icon('star'):n===3?icon('check'):pad(j+1)}</button>`;
  }).join('');
  return shell('Airmail','Valley post · '+s[L.REPLIES]+' / 6 replies',
   `<div class="mail-layout">
@@ -428,7 +426,7 @@ export function postOffice(e,i){
     </div>
     <nav class="stops" aria-label="Six postal routes">${ribbon}</nav>
     <p>${detail}</p>
-    <div class="parcel-lesson">${postal(0)}<p>Catch a winged letter. <b>Hold Pull</b> as you reach its mailbox. Four pairs in 45 seconds.</p>${postal(1)}</div>
+    <div class="parcel-lesson">${postal(0)}<p><b>${wings[wing][0]}</b> · Catch a letter and <b>hold Pull</b> at its mailbox. Four pairs in 45 seconds.</p>${postal(1)}</div>
     <div class="mail-log"><b>Best here · ${record} / 4</b><span>Rain · +750 per delivery</span></div></section>
     <section class="post-side">${letter(s,i)}
       <div class="wings-reward">${postal(2)}<div><h3>Pilot wings · ${total}/24</h3>
@@ -447,7 +445,7 @@ function delivery(e){
     `<div class="haul-paper">
       <div class="rain-gain">${drop()}+${fmt(s[L.AWARD])}<span>rain</span></div>
       <p>${n} of 4 delivered. ${s[L.EXTRA]?'Includes '+fmt(s[L.EXTRA])+' from the post office.':'You keep the rain you caught.'}</p>
-      <div class="post-tally" aria-label="${n} delivered">${[0,1,2,3].map(j=>'<i class="'+(j<n?'done':'')+'">'+icon('mail')+'</i>').join('')}</div></div>
+      <div class="post-tally" role="img" aria-label="${n} delivered">${[0,1,2,3].map(j=>'<i class="'+(j<n?'done':'')+'">'+icon('mail')+'</i>').join('')}</div></div>
     ${s[L.NEW_REPLY]?'<b class="reply-label">A new reply · '+s[L.REPLIES]+' of 6</b>':''}
     ${letter(s,i)}
     <p class="aside">${s[L.REPLIES]===6?'Pilot wings unlocked. Wear them from Airmail.':'Tip · Hold Pull all the way from letter to mailbox.'}</p>`,

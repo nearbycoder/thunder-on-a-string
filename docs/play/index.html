@@ -7,21 +7,48 @@
   <title>Play · Thunder on a String</title>
   <meta name="description" content="Pilot a patched kite, bank the rain and find out why the valley went dry. A single-player sky adventure.">
   <link rel="icon" href="../art/icon.svg">
+  <link rel="modulepreload" href="main.js">
   <link rel="preload" href="../art/valley.webp" as="image">
   <link rel="preload" href="../fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="../common.css">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <canvas id="sky" aria-label="Kite flight above the valley"></canvas>
-  <main id="ui">
-    <div id="loading" role="status"><img src="../art/wordmark.webp" alt="Thunder on a String"><span>Unwinding the string…</span></div>
+  <main aria-label="Thunder on a String">
+    <canvas id="sky" role="img" aria-label="Kite flight above the valley"></canvas>
+    <div id="ui">
+      <div id="loading">
+        <img src="../art/wordmark.webp" alt="Thunder on a String">
+        <span role="status">Unwinding the string…</span>
+        <div id="recovery" hidden>
+          <button type="button" class="kite-btn">Try again</button>
+          <a href="../">Game site</a>
+        </div>
+      </div>
+    </div>
+    <div id="pad-hints" aria-hidden="true"><b>A</b> Select <b>B</b> Back <b>LB RB</b> Cycle <b>R</b> Scroll</div>
+    <div id="captions" aria-live="polite"></div>
+    <div id="toast" role="status"></div>
+    <div id="announcer" aria-live="polite" class="sr"></div>
   </main>
-  <div id="pad-hints" aria-hidden="true"><b>A</b> Select <b>B</b> Back <b>LB RB</b> Cycle <b>R</b> Scroll</div>
-  <div id="captions" aria-live="polite"></div>
-  <div id="toast" role="status"></div>
-  <div id="announcer" aria-live="polite" class="sr"></div>
   <noscript>This game needs JavaScript and WebAssembly to fly. <a href="../">Return to the valley</a></noscript>
-  <script type="module" src="main.js"></script>
+  <script type="module">
+    // This can still offer a way back if the module graph never loads.
+    const help=document.getElementById('recovery');
+    const retry=help.querySelector('button');
+    retry.onclick=()=>location.reload();
+    function offer(message) {
+      if(!help.isConnected)return;
+      help.previousElementSibling.textContent=message;
+      help.hidden=false;
+    }
+    const late=setTimeout(()=>offer('Still loading the valley…'),15000);
+    try{await import('./main.js');}
+    catch(error){
+      console.error(error);
+      retry.id='retry';
+      offer('The wind dropped while loading.');
+    }finally{clearTimeout(late);}
+  </script>
 </body>
 </html>

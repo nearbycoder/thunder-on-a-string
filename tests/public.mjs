@@ -24,7 +24,10 @@ const request=async (url,headers={})=>{
 let bytes=0,count=0;
 const compare=async (path,url)=>{
  const r=await request(url);
- const type=types[extname(path)];
+ // The raw repository serves the silent editing take as a binary download.
+ // Pages must serve both playable trailers as video/mp4.
+ const type=path==='press/gameplay.mp4'&&new URL(url).hostname==='raw.githubusercontent.com'
+   ? /^(application\/octet-stream|video\/mp4)(;|$)/ : types[extname(path)];
  if(type)assert.match(r.headers.get('Content-Type')||'',type,path);
  const actual=Buffer.from(await r.arrayBuffer()),expected=readFileSync(path);
  assert.ok(actual.equals(expected),'Published bytes differ from checkout at '+path);

@@ -1,14 +1,11 @@
 // One typed view into Blood's module memory. Nothing runs on a timer here.
 // The host advances exactly one model tick at a time, including in tests.
 import * as L from './layout.js';
+import {assetBytes} from './assets.js';
 export const TICK = 1/120;
 export class Engine {
   static async load(bytes) {
-    if(!bytes) {
-      const response = await fetch(new URL('game.wasm',import.meta.url));
-      if (!response.ok) throw new Error('Flight module unavailable');
-      bytes = await response.arrayBuffer();
-    }
+    if(!bytes)bytes=await assetBytes(new URL('game.wasm',import.meta.url));
     const {instance} = await WebAssembly.instantiate(bytes);
     return new Engine(instance.exports);
   }

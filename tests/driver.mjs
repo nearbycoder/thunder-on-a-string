@@ -116,7 +116,7 @@ export async function newPage(browser,url,{width=1280,height=720,mode='mouse',in
    const keys=mode==='keys';
    for(let j=0;j<55;j++){
      const current=await page.evaluate(act=>{
-       const all=[...document.querySelectorAll('#ui :is(button:not(:disabled),a[href],input:not([hidden]))')].filter(b=>b.offsetWidth&&b.offsetHeight);
+       const all=[...document.querySelectorAll('#ui :is(button:not(:disabled),a[href],input:not([hidden]),[data-reader][tabindex="0"])')].filter(b=>b.offsetWidth&&b.offsetHeight);
        const index=all.indexOf(document.activeElement);
        const target=all.findIndex(b=>b.dataset.act===act);
        return {index,target,at:document.activeElement?.dataset.act,count:all.length};

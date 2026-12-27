@@ -4,12 +4,18 @@ body{margin:0;user-select:none;-webkit-user-select:none;overscroll-behavior:none
 #sky{display:block}
 #ui{pointer-events:none}
 #loading{background:linear-gradient(135deg,#064568,#1688a2);display:grid;gap:20px;align-content:center;justify-items:center;font:400 1.4rem var(--title);color:var(--paper)}
-#loading img{max-width:500px;width:75vw}
+#loading img{max-width:500px;width:min(75vw,83vh)}
+#loading:has(#recovery:not([hidden])){gap:12px;text-align:center;padding-inline:12px}
+#loading:has(#recovery:not([hidden])) img{max-height:39vh;object-fit:contain}
+#recovery{display:flex;align-items:center;gap:24px;font-size:1.15rem}
+#recovery a{padding:14px 0}
+#recovery button{font-size:1.2rem;min-height:46px}
 :root{--margin:clamp(16px,2.6vw,46px);--edge:clamp(16px,3vh,38px);--sheet:radial-gradient(ellipse at 40% 12%,#fff9e4 0%,#fff2ce 67%,#f6e1ad 100%);--shadow:0 4px #653e26,0 7px #092b3d,0 14px 27px #092b3d45}
 button, a, input, .panel, .ticket{pointer-events:auto}
 button{font-weight:800;line-height:1.12}
 button:focus:not(:focus-visible){outline:none}
 .kb :is(button,a,input):focus-visible,.stick :focus{outline:3px solid #fff3be;outline-offset:2px;box-shadow:0 0 0 7px #1363b4!important;z-index:5}
+.kb [data-reader]:focus-visible,.stick [data-reader]:focus{outline:3px solid #09609a;outline-offset:-4px;box-shadow:inset 0 0 0 7px #fff3be!important}
 [hidden]{display:none!important}
 body.reduce *,body.reduce *::before,body.reduce *::after{animation:none!important;transition:none!important}
 body.contrast{--ink:#031625;--paper:#fff6d7;--red:#aa210c}

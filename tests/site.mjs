@@ -36,7 +36,8 @@ async function player(page,long,hd=false){
  assert.equal(media[5],false);
  assert.equal(media[6],false);
  if(!hd){
-   const toggle=page.locator('#cc');
+   const toggle=page.getByRole('button',{name:'CC · English captions',exact:true});
+   assert.equal(await toggle.textContent(),'CC');
    assert.equal(await movie.evaluate(v=>v.textTracks[0].mode),'showing');
    for(const enable of [false,true]){
      await toggle.click();

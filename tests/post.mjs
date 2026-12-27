@@ -28,12 +28,16 @@ try{
    try{
      await page.waitForLoadState('networkidle');
      if(mode==='pad')await d.connect();
-     await press('routes');await press('post');await check('post');
+     await press('routes');
+     const wing=mode==='mouse'?0:after[L.WING];
+     if(wing!==after[L.WING])await press('wing:'+wing);
+     await press('post');await check('post');
      await shot('index');
      for(let i=0;i<6;i++){
        await press('post-stop:'+i);
        assert.equal(await page.locator('[data-act="post-stop:'+i+'"]').getAttribute('aria-pressed'),'true');
        await press('dispatch:'+i);await check('flight');
+       assert.equal((await read())[L.WING],wing,'Mail uses the kite selected in Routes');
        await hold('pull');await advance(38);
        if(i===5)await shot('approach');
        await advance(95);

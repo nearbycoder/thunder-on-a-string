@@ -14,6 +14,8 @@ From the repository root, run `npm run build` with Blood 0.0.24, followed by `np
 | `npm run test:flight` | Campaign with steering, wider catches, automatic pull and slow motion assists off in all six input configurations |
 | `npm run test:site` | Marketing page, galleries, controls, voices, weather trick, player at both resolutions, captions, actual play link, pause and reload |
 | `npm run test:audio` | Real-time Web Audio bus capture, captions, loop and effect starts, gesture gating, mute and unmute |
+| `npm run test:accessibility` | axe-core audits of 33 states in each of three viewports, including captions on and off, Workshop, Guide, flight, ending and Afterrain |
+| `npm run test:network` | Simulated transfer failures for art, score, speech, Wasm and JS, restoration of a paused flight |
 | `npm run test:frames` | Live frame cadence and flight clock in early, storm, postgame and low power scenes |
 | `npm run test:media` | Full FFmpeg decode of all 54 MP3s and both trailers, image dimensions, frame counts, metadata, silent take with no repeated frames |
 | `npm run test:release` | Served project paths, content types, byte ranges, byte comparison and flight with the fetched Wasm |
@@ -27,6 +29,8 @@ node tests/browser.mjs keys mouse pad phone tablet landscape
 MANUAL=1 node tests/browser.mjs keys phone
 BROWSER=webkit node tests/browser.mjs phone
 BROWSER=firefox node tests/browser.mjs keys
+BROWSER=webkit node tests/switch-input.mjs
+BROWSER=firefox node tests/switch-input.mjs
 BROWSER=webkit node tests/site.mjs 1440 390
 BROWSER=firefox node tests/site.mjs 1440
 SHOTS=1 node tests/post.mjs 390 320 568
@@ -41,6 +45,11 @@ FULL=1 HD=1 node tests/site.mjs
 MANUAL=1 node tests/browser.mjs keys phone pad
 node tests/forecast.mjs
 node tests/post.mjs 390
+node tests/switch-input.mjs
+BROWSER=webkit node tests/switch-input.mjs
+node tests/accessibility.mjs
+node tests/network.mjs
+node tests/listen.mjs
 ```
 
 ## How the checks work
@@ -52,6 +61,12 @@ node tests/post.mjs 390
 The browser tests operate the actual page controls. In accelerated runs Playwright supplies animation timestamps, a simulated standard controller and, for the unassisted pilot, an observer of the scene’s last paint. The observer chooses a visible target and sends normal key, pointer or controller events. It never writes to simulation state. The other campaign test enables guided flight and wide catches **after** checking individual steering and pull controls. Both start at the roof, purchase and refund stitches, enter the Eye, choose an ending, view credits, earn a forecast stamp, choose a ribbon and change the allocation of the rain.
 
 [Browser save checks](tests/browser-save.mjs) include file download and upload, damaged import, confirmation and undo, restart, suspension, a second tab, an old checkpoint, restoration from the last good save, preference changes and denied storage. [Forecast](tests/forecast.mjs) and [airmail](tests/post.mjs) scripts start from legally earned late-game checkpoints. The forecast script stubs clipboard support and denial so the tests leave the system clipboard alone.
+
+[Mixed input checks](tests/switch-input.mjs) leave the standard controller connected after pausing and resuming with Start. The first contact from a mouse or touchscreen must pause the game. The test also checks that changing prompts preserves the button receiving the press, that a previous gamepad direction can be released, and that a non-pointer activation can hold and release a control. The compact keyboard case reaches the Workshop description and scrolls with an arrow key.
+
+[Accessibility checks](tests/accessibility.mjs) load axe-core from the locked developer dependencies into a test tab only. The checks include the visible-label match rule and evaluate 390 × 844, 1440 × 900 and 568 × 320 viewports. Automated audits catch specific problems. They cannot certify accessibility or replace testing with people who use assistive technology.
+
+[Network checks](tests/network.mjs) intercept the first transfer of selected assets inside the test browser. They verify one retry and actual music and speech playback. They then stop all attempts to load the simulation or a script and verify that Try again returns to the saved paused state without changing the flight.
 
 ## Pacing sample
 
