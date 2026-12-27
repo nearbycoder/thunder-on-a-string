@@ -276,15 +276,14 @@ export function hangar(c,w,h,t,s,air,opts) {
   const ax=x+size*.657,ay=y+size*.153;
   if(air && (x+size< -35 || y>h*1.03))return [-w*.17,h*1.13];
   if(images.ridge){
-    const rw=air?size*2.3:max(w*1.16,h*1.68);
+    // The road sits five eighths down the 3:1 painting. On a tall
+    // screen, fit the whole cliff below the wheels with one pixel of bleed.
+    const road=.625;
+    const rw=air?size*2.3:max(w*1.16,h*1.68,3*(h-bottom+1)/(1-road));
     const rh=rw/3;
     const rx=air?x-size*.57:w*.5-rw*.52;
-    const ry=bottom-rh*.625;
+    const ry=bottom-rh*road;
     c.drawImage(air?images.ledge:images.ridge,rx,ry,rw,rh);
-    if(ry+rh<h&&!air){
-      const img=images.ridge;
-      c.drawImage(img,0,img.height-17,img.width,17,rx,ry+rh*(1-17/img.height)-1,rw,h-(ry+rh*(1-17/img.height))+2);
-    }
   }
   c.save();c.translate(x,y);c.scale(size/1000,size/1000);
   c.beginPath();c.ellipse(480,475,511,41,-.023,0,TAU);c.fillStyle='#44291577';c.fill();
