@@ -1,0 +1,108 @@
+namespace sim
+
+priv fn whole(n: f64, ceiling: f64) -> bool {
+    n >= 0.0 && n <= ceiling && floor(n)==n
+}
+priv fn consistent(s: [f64]) -> bool {
+    if s.len() != SIZE { return false }
+    for v in s {
+        if !(v >= -1000000.0 && v <= 1000000000000.0) { return false }
+    }
+    if s[VERSION]!=1.0 || !whole(s[MODE],4.0) || !whole(s[CHAPTER],21.0) ||
+       !whole(s[WING],3.0) || !whole(s[ENDING],3.0) || !whole(s[WEATHER],5.0) ||
+       !whole(s[SEED],999999.0) || s[SEED]<1.0 || !whole(s[ROUTE],5.0) ||
+       !whole(s[EYE],4.0) || !whole(s[PAGES],4.0) { return false }
+    if pos(s[ROUTE]) > open_sky(s) || (s[WING]>0.0 && !has(s,49+pos(s[WING]))) { return false }
+    if (s[MODE]==3.0 && (s[CHAPTER]!=21.0 || s[ENDING]>0.0)) ||
+       (s[MODE]==4.0 && s[ENDING]==0.0) ||
+       (s[ENDING]>0.0 && s[CHAPTER]!=21.0) ||
+       (s[CHAPTER]==21.0 && s[ENDING]==0.0 && s[MODE]!=3.0) { return false }
+    if s[PROGRESS]>need(pos(s[CHAPTER])) || !whole(s[PROGRESS],3300.0) { return false }
+    for i in RAIN..ECHO {
+        if i != HOURGLASS && !whole(s[i],1000000000000.0) && i != RECORD && i != SKY_TIME &&
+           (i<RECORDS || i>=RECORDS+6) { return false }
+        if s[i]<0.0 { return false }
+    }
+    if s[PAGES] != floor(s[CHAPTER]/5.0) || (s[CHAPTER]<20.0 && s[EYE]!=0.0) ||
+       (s[CHAPTER]==21.0 && s[EYE]!=4.0) || (s[CHAPTER]==20.0 && s[EYE]>=4.0) ||
+       (s[CHAPTER]==20.0 && s[MODE]!=1.0 && s[PROGRESS]!=s[EYE]) { return false }
+    let count = 0.0
+    let visits = 0.0
+    let tallest = 0.0
+    let season = 0.0
+    let read: f64 = 0.0
+    let posted: f64 = 0.0
+    for j in 0u64..6 {
+        let delivered = s[MAIL_BEST+j]
+        if !whole(delivered,4.0) { return false }
+        if delivered>=3.0 { read+=1.0 }
+        posted+=delivered
+        let score = s[BEST_SKY+j]
+        if !whole(score,1000000000000.0) || !whole(s[BEST_SEED+j],999999.0) ||
+           (score>0.0 && s[BEST_SEED+j]<1.0) || s[BADGES+j]!=honor(score) { return false }
+        count += s[BADGES+j]
+        visits += s[VISITS+j]
+        tallest = maxf(tallest,s[RECORDS+j])
+        season = maxf(season,score)
+    }
+    if s[REPLIES]!=read || !whole(s[PIN],1.0) || (s[PIN]>0.0 && read<6.0) ||
+       !whole(s[MAIL_TRIPS],s[RUNS]-s[ENTRIES]) || !whole(s[MAIL_TOTAL],s[MAIL_TRIPS]*4.0) ||
+       s[MAIL_TOTAL]<posted || !whole(s[NEW_REPLY],1.0) || !whole(s[POST],1.0) ||
+       !whole(s[CARRY],1.0) || !whole(s[STOPS],4.0) || !whole(s[MAILED],s[STOPS]) ||
+       !whole(s[POST_SKY],5.0) || (s[ENDING]==0.0 && (s[MAIL_TRIPS]>0.0 || s[POST]>0.0)) { return false }
+    if s[POST]==1.0 {
+        if s[START_ROUTE]!=5.0 || (s[MODE]==1.0 && (s[STOPS]>=4.0 || s[POST_SKY]!=s[WEATHER] ||
+            s[NEW_REPLY]!=0.0 || s[X]>3070.0)) { return false }
+    } else if s[MAILED]>0.0 || s[STOPS]>0.0 || s[CARRY]>0.0 || s[NEW_REPLY]>0.0 || s[FINISH]==6.0 { return false }
+    let active = if s[MODE]==1.0 { 1.0 } else { 0.0 }
+    if visits != s[RUNS]+active || s[RECORD]!=tallest || s[BANKS]>s[RUNS] ||
+       s[PASSIVE]>s[TOTAL] || s[STREAK]>s[BANKS] || s[SKY_SCORE]!=season || s[STAMPS]<count ||
+       s[STAMP_COUNT]!=count || s[ENTRIES]>s[RUNS] || s[LAST_WEATHER]>5.0 ||
+       (s[ENDING]==0.0 && (s[ENTRIES]>0.0 || count>0.0 || s[DELIVERY]!=0.0)) { return false }
+    if !whole(s[RIBBON],7.0) || (s[RIBBON]==7.0 && count!=18.0) ||
+       (s[RIBBON]>0.0 && s[RIBBON]<=6.0 && s[BADGES+pos(s[RIBBON])-1]==0.0) { return false }
+    if s[58]>1.0 || s[59]>1.0 || s[60]>1.0 || s[58]+s[59]+s[60] != s[FRIEND_MASK] { return false }
+    if s[HOURGLASS]>=1.0 || s[FRIEND_MASK]>3.0 || s[MEDAL]>3.0 { return false }
+    for i in 0u64..90 {
+        if !whole(s[LEVELS+i],1.0) { return false }
+        if has(s,i) && (gate(i).to_f64()>s[CHAPTER] ||
+            (parent(i)<90 && !has(s,parent(i))) || (other(i)<90 && !has(s,other(i)))) { return false }
+    }
+    let paid = s[RAIN]
+    for b in 0u64..9 {
+        if !whole(rank(s,b),25.0) || (rank(s,b)>0.0 && !has(s,b*10+9)) { return false }
+        paid += refund(s,b)
+    }
+    if paid != s[TOTAL] { return false }
+    if !whole(s[ECHO_SIZE],SAMPLES.to_f64()) || !whole(s[RECORD_SIZE],SAMPLES.to_f64()) { return false }
+    for j in 0..SAMPLES {
+        if s[ECHO+j]<0.0 || s[ECHO+j]>100.0 || s[TAPE+j]<0.0 || s[TAPE+j]>100.0 { return false }
+    }
+    if !whole(s[START_ROUTE],5.0) || !whole(s[BEGIN],21.0) ||
+       !whole(s[FINISH],6.0) || !whole(s[ECHO_WING],3.0) || !whole(s[ECHO_ROUTE],5.0) { return false }
+    if s[MODE]==1.0 && (s[ROUTE]!=s[START_ROUTE] || s[BEGIN]!=s[CHAPTER] ||
+       s[LINE] <= 0.0 || s[LINE] > 120.0 || s[MAX_LINE] < 1.0 || s[MAX_LINE] > 100.0 ||
+       s[Y]<0.0 || s[Y]>100.0 || abs(s[VY])>300.0 || abs(s[VX])>300.0 ||
+       s[X]<0.0 || s[X]>5000000000.0 || !whole(s[CYCLE],12500000.0) ||
+       s[CYCLE]!=floor(s[X]/400.0) || s[EARLY]>1.0 || s[SHIELD]>3.0 ||
+       s[CHARGE]>1.5 || s[CHARGE]<0.0 || s[FINISH]!=0.0 || s[TIME]<0.0) { return false }
+    if !whole(s[DOORS],4.0) || !whole(s[EYE_START],3.0) || s[DOORS]+s[EYE_START]>4.0 ||
+       !whole(s[MET],1.0) || !whole(s[PROOF],1.0) || !whole(s[REPAIR],1.0) ||
+       !whole(s[SHIELD],3.0) || !whole(s[ALLY],2.0) || !whole(s[SAVES],1.0) ||
+       !whole(s[CARGO],s[BEADS]) || !whole(s[GOLDS],s[BEADS]) || !whole(s[STARS],s[GOLDS]) ||
+       !whole(s[COMBO],s[BEST_COMBO]) || !whole(s[ECHO_HAUL],s[BEADS]) { return false }
+    if s[MODE]==1.0 && (s[LINE] > s[MAX_LINE]+8.0 || s[NET_Y]<0.0 || s[NET_Y]>100.0 ||
+       s[HELPER_Y]<0.0 || s[HELPER_Y]>100.0 || s[BASE]<0.0 || s[PEAK]<s[ALT] || s[ALT]<0.0 ||
+       s[LOOSE]<0.0 || s[CHARGE]>1.0+modif(s,1,0.5) || s[MET]!=0.0 ||
+       s[PREVIOUS]!=s[PROGRESS] || s[AWARD]!=0.0 || s[EXTRA]!=0.0 ||
+       (s[START_ROUTE]==5.0 && s[TIME]>45.02) || (s[CHAPTER]==20.0 && s[EYE]!=s[EYE_START]+s[DOORS])) { return false }
+    for j in 0..COUNT {
+        let i = POOL+j*STRIDE
+        if !whole(s[i],8.0+s[POST]*2.0) || !whole(s[i+4],2.0) || !whole(s[i+5],2.0) { return false }
+        if s[i]>0.0 && (s[i+3]<=0.0 || s[i+3]>65.0 || s[i+2]<0.0 || s[i+2]>110.0 ||
+            s[i+6]<0.0 || s[i+6]>100.0 || abs(s[i+1]-s[X])>1700.0) { return false }
+    }
+    true
+}
+@export("game_valid")
+pub fn game_valid(s: [f64]) -> bool { consistent(s) }

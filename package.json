@@ -1,0 +1,30 @@
+{
+  "name": "thunder-on-a-string",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "description": "A kite, a laundromat and a stolen summer. A hand-painted flight game in Blood and WebAssembly.",
+  "scripts": {
+    "build": "sh tools/build.sh",
+    "test": "node --test tests/*.test.mjs",
+    "serve": "node tools/serve.mjs",
+    "check": "npm run build && npm test",
+    "benchmark": "node tests/flights.mjs",
+    "test:browser": "node tests/browser.mjs && node tests/browser-save.mjs && node tests/workshop.mjs && node tests/forecast.mjs && node tests/post.mjs && node tests/input.mjs",
+    "test:frames": "node tests/frame-time.mjs",
+    "test:flight": "MANUAL=1 node tests/browser.mjs",
+    "test:site": "FULL=1 HD=1 node tests/site.mjs",
+    "test:audio": "node tests/listen.mjs",
+    "test:media": "node tests/media.mjs",
+    "test:release": "node tests/public.mjs",
+    "film": "node production/shoot.mjs && node production/card.mjs && node production/mix.mjs && node production/encode.mjs && node production/stills.mjs && node production/press.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@fontsource-variable/fraunces": "6.0.1",
+    "@fontsource-variable/nunito-sans": "6.0.1",
+    "@fontsource/barlow-condensed": "6.0.1",
+    "@fontsource/lilita-one": "6.0.0",
+    "playwright": "1.66.1"
+  }
+}

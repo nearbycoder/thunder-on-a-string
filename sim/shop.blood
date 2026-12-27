@@ -1,0 +1,195 @@
+namespace sim
+
+// 9 workshops. The first stitch branches in two and then rejoins at a
+// capstone. Rank spools open with the capstone. Prices are stable so ripping
+// a seam always returns exactly what the player spent.
+priv fn open_sky(s: [f64]) -> u64 {
+    if s[ENDING] > 0.0 { return 5 }
+    pos(s[CHAPTER]) / 5
+}
+
+priv fn parent(id: u64) -> u64 {
+    let b = id / 10 * 10
+    match id % 10 {
+        0 => 99,
+        1 | 2 => b,
+        3 | 5 => b + 1,
+        4 | 6 => b + 2,
+        7 => b + 3,
+        8 => b + 4,
+        _ => b + 7
+    }
+}
+priv fn other(id: u64) -> u64 {
+    match id % 10 {
+        7 => id - 2,
+        8 => id - 2,
+        9 => id - 1,
+        _ => 99
+    }
+}
+priv fn gate(id: u64) -> u64 {
+    let b = id / 10
+    let start: u64 = match b { 4 => 4, 5 => 3, 6 => 2, 7 => 5, 8 => 1, _ => 0 }
+    let tier: u64 = match id % 10 { 0 | 1 | 2 => 0, 3 | 4 => 3, 5 | 6 => 6, 7 | 8 => 10, _ => 14 }
+    if tier > start { tier } else { start }
+}
+priv fn price(id: u64) -> f64 {
+    let base: f64 = match id % 10 {
+        0 => 26.0, 1 => 65.0, 2 => 90.0, 3 => 240.0, 4 => 360.0,
+        5 => 650.0, 6 => 865.0, 7 => 1820.0, 8 => 2450.0, _ => 5920.0
+    }
+    let factor: f64 = match id / 10 {
+        0 => 1.0, 1 => 1.1, 2 => 1.15, 3 => 1.45, 4 => 1.9,
+        5 => 1.5, 6 => 1.3, 7 => 1.65, _ => 1.75
+    }
+    if id == 30 { return 130.0 }
+    if id == 40 { return 195.0 }
+    if id == 50 { return 135.0 }
+    floor(base * factor)
+}
+priv fn spool_price(level: f64) -> f64 {
+    1250.0 + 730.0 * level + 180.0 * level * level
+}
+
+// UI contract: code 1 owned/maxed, 2 route, 3 missing stitch, 4 balance.
+priv fn block(s: [f64], id: u64) -> u64 {
+    if id >= 90 {
+        if id > 98 || rank(s, id - 90) >= 25.0 { return 1 }
+        if !has(s, (id - 90) * 10 + 9) { return 3 }
+        if s[RAIN] < spool_price(rank(s, id - 90)) { return 4 }
+        return 0
+    }
+    if has(s, id) { return 1 }
+    if s[CHAPTER] < gate(id).to_f64() { return 2 }
+    let a = parent(id)
+    let b = other(id)
+    if (a < 90 && !has(s, a)) || (b < 90 && !has(s, b)) { return 3 }
+    if s[RAIN] < price(id) { return 4 }
+    0
+}
+priv fn refund(s: [f64], branch: u64) -> f64 {
+    let n = 0.0
+    for j in 0u64..10 {
+        let id = branch * 10 + j
+        if has(s, id) { n += price(id) }
+    }
+    for j in 0..pos(rank(s, branch)) { n += spool_price(j.to_f64()) }
+    n
+}
+
+// Always quote both the amount and price. A button submits the exact
+// offered number of ranks so passive earnings cannot silently add a rank.
+priv fn bundle(s: [f64], id: u64, field: u32) -> f64 {
+    if id<90 || id>98 || block(s,id)!=0 { return 0.0 }
+    let bought: f64 = 0.0
+    let cost: f64 = 0.0
+    for j in pos(rank(s,id-90))..25 {
+        let next = spool_price(j.to_f64())
+        if cost+next > s[RAIN] { break }
+        cost += next
+        bought += 1.0
+    }
+    if field==6 { bought } else { cost }
+}
+
+@export("game_train")
+pub fn game_train(mut s: [f64], id: u64, count: u32) -> i32 {
+    if s[MODE] == 1.0 || count==0 || count>25 ||
+        bundle(s,id,6)<count.to_f64() { return 0 }
+    let cost: f64 = 0.0
+    let level = rank(s,id-90)
+    for j in 0u64..count.to_u64() {
+        cost += spool_price(level+j.to_f64())
+    }
+    s[RAIN] -= cost
+    s[REPEAT+id-90] += count.to_f64()
+    1
+}
+
+@export("game_shop")
+pub fn game_shop(s: [f64], id: u64, field: u32) -> f64 {
+    if id > 98 { return -1.0 }
+    let looped = id >= 90
+    match field {
+        0 => if looped { spool_price(rank(s, id-90)) } else { price(id) },
+        1 => block(s, id).to_f64(),
+        2 => if looped { ((id-90)*10+9).to_f64() } else { parent(id).to_f64() },
+        3 => if looped { 99.0 } else { other(id).to_f64() },
+        4 => if looped { 14.0 } else { gate(id).to_f64() },
+        5 => if id < 9 { refund(s,id) } else { 0.0 },
+        6 | 7 => bundle(s,id,field),
+        _ => 0.0
+    }
+}
+
+@export("game_buy")
+pub fn game_buy(mut s: [f64], id: u64) -> i32 {
+    if s[MODE] == 1.0 || id > 98 || block(s, id) != 0 { return 0 }
+    if id >= 90 {
+        s[RAIN] -= spool_price(rank(s, id-90))
+        s[REPEAT + id-90] += 1.0
+    } else {
+        s[RAIN] -= price(id)
+        s[LEVELS + id] = 1.0
+        if id >= 50 && id <= 52 { s[WING] = (id - 49).to_f64() }
+    }
+    1
+}
+
+@export("game_respec")
+pub fn game_respec(mut s: [f64], branch: u64) -> i32 {
+    if s[MODE] == 1.0 || branch >= 9 { return 0 }
+    let n = refund(s,branch)
+    for j in 0u64..10 { s[LEVELS + branch*10 + j] = 0.0 }
+    s[REPEAT+branch] = 0.0
+    s[RAIN] += n
+    if branch == 5 { s[WING] = 0.0 }
+    1
+}
+
+priv fn helpers(s: [f64]) -> f64 {
+    s[LEVELS+40] + s[LEVELS+42] + s[LEVELS+47]
+}
+priv fn roof(s: [f64]) -> f64 {
+    let n = helpers(s)
+    let base = modif(s, 30, 0.6) + modif(s, 31, 0.6)
+    let wash = modif(s, 33, minf(4.0, floor(s[COLLECTED] / 25.0) * 0.08))
+    let steam = modif(s, 37, open_sky(s).to_f64() * 1.5)
+    let bonus = if s[ENDING] == 2.0 { 1.4 } else { 1.0 }
+    ((base + wash + steam + modif(s,39,2.0) * n) * (1.0 + 0.10 * rank(s,3)) +
+        modif(s,43,0.25) * n) * bonus
+}
+priv fn time_cap(s: [f64]) -> f64 { 1800.0 + modif(s,34,5400.0) }
+priv fn rain_cap(s: [f64]) -> f64 { 1800.0 + modif(s,38,10200.0) }
+priv fn away_rate(s: [f64]) -> f64 { 0.25 + modif(s,32,0.25) }
+
+@export("game_roof")
+pub fn game_roof(s: [f64], field: u32) -> f64 {
+    match field {
+        0 => roof(s), 1 => time_cap(s), 2 => rain_cap(s), 3 => away_rate(s),
+        4 => helpers(s), 5 => open_sky(s).to_f64(),
+        _ => 0.0
+    }
+}
+priv fn condense(mut s: [f64], n: f64) {
+    let sum = s[HOURGLASS] + n
+    let got = floor(sum)
+    s[HOURGLASS] = sum - got
+    if got > 0.0 {
+        income(mut s, got)
+        s[PASSIVE] += got
+    }
+}
+@export("game_wait")
+pub fn game_wait(mut s: [f64], seconds: f64, away: bool) -> f64 {
+    let rate = roof(s)
+    let before = s[RAIN]
+    if away {
+        let n = minf(rain_cap(s), clamp(seconds, 0.0, time_cap(s)) * rate * away_rate(s))
+        condense(mut s, n)
+    } else if s[MODE] != 1.0 {
+        condense(mut s, rate * clamp(seconds, 0.0, 5.0))
+    }
+    s[RAIN] - before
+}

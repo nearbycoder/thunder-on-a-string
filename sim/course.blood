@@ -1,0 +1,137 @@
+namespace sim
+
+// Four repeating scenery measures live in the pool. Position, contact, helper
+// pickups, route forks and even the invisible collision margins belong here.
+// No host PRNG or wall clock participates in a route.
+priv fn noise(seed: u64, index: u64, salt: u64) -> f64 {
+    let higher = seed / 65521
+    let offset = higher * (97 + 719 * (index % 235) + salt * 67)
+    let v = ((seed % 65521 + 31) * 1151 + (index % 1000000 + 73) * 1429 + salt * 2467 + offset) % 65521
+    let n = (v*v*31 + 41413*v + 139) % 65521
+    n.to_f64() / 65521.0
+}
+
+priv fn target(mut s: [f64], base: u64, j: u64, kind: f64, x: f64, y: f64, r: f64, extra: f64) {
+    let i = base + j*STRIDE
+    s[i] = kind
+    s[i+1] = x
+    s[i+2] = y
+    s[i+3] = r
+    s[i+4] = 0.0
+    s[i+5] = extra
+    s[i+6] = y
+    s[i+7] = 0.0
+}
+
+priv fn measure(mut s: [f64], n: u64) {
+    let base = POOL + (n % 4) * STRIDE * 16
+    for j in 0u64..16 { s[base+j*STRIDE] = 0.0 }
+    let route = pos(s[START_ROUTE])
+    let seed = pos(s[FLIGHT_SEED])
+    let x = n.to_f64() * 400.0
+    let a = noise(seed,n,0)
+    let b = noise(seed,n,1)
+    let c = noise(seed,n,2)
+    let w = pos(s[WEATHER])
+    if s[POST] == 1.0 {
+        post_road(mut s,base,n,x,a,b,c)
+        return
+    }
+    let intro = route == 0 && n == 0
+    let finale = route == 4 && n % 2 == 1
+    let harbor = route != 4 && n % 4 == 3
+    let calm = route == 0 && n < 2
+    let high = (route == 2 && n % 3 == 2) || (route == 5 && w == 2 && n % 2 == 1)
+    let height = if intro { 35.0 } else if high { 56.0 + a*12.0 } else { 18.0 + a*22.0 }
+    let top = if intro { 53.0 } else { 50.0 + 26.0*b }
+    let gap = if high { 54.0 } else { 32.0 }
+    let radius = if route == 0 { 10.0 } else { 8.0 }
+    for j in 0u64..4 {
+        let f = j.to_f64() / 3.0
+        let arc = f * f * (3.0-2.0*f)
+        let h = top + arc*(height-top)
+        let k = if route == 5 && w == 4 && j % 2 == 1 { 2.0 } else { 1.0 }
+        target(mut s,base,j,k,x+58.0+f*131.0,h,radius,0.0)
+    }
+    // A spool of wind. Diving in low charges a longer, faster launch.
+    let draft_size = if calm { 27.0 } else { 18.0 } + modif(s,12,8.0)
+    target(mut s,base,4,3.0,x+221.0,height,draft_size,0.0)
+    if !finale {
+        for j in 0u64..3 {
+            let t = (j+1).to_f64() / 3.0
+            let h = minf(87.0, height+(1.0-(1.0-t)*(1.0-t))*gap)
+            let k = if j == 2 { 2.0 } else { 1.0 }
+            target(mut s,base,5+j,k,x+231.0+t*116.0,h,radius,0.0)
+        }
+        if has(s,24) {
+            target(mut s,base,8,1.0,x+286.0,minf(91.0,height+gap+11.0),9.0,0.0)
+            target(mut s,base,9,1.0,x+329.0,minf(91.0,height+gap+15.0),9.0,0.0)
+        }
+    }
+    // The upper route trades the updraft for a gold pearl.
+    let storm = !calm && !finale && !harbor && (n % 3 == 2 || route == 3 ||
+        (route == 4 && n>0) || (route == 5 && (w==1 || w==5 || c<0.42)))
+    if storm {
+        let h = if high { 28.0 } else { 57.0 + c*21.0 }
+        target(mut s,base,10,4.0,x+145.0,h,10.5,0.0)
+        let edge = if h > 50.0 { -18.0 } else { 18.0 }
+        target(mut s,base,11,2.0,x+150.0,h+edge,8.0,1.0)
+    } else if !finale && !intro {
+        target(mut s,base,11,2.0,x+210.0,83.0,8.0,2.0)
+    }
+    if !finale && (n % 2 == 1 || (route == 5 && w == 0)) {
+        let h = if high { 31.0 } else { 50.0 + b * 26.0 }
+        target(mut s,base,12,7.0,x+111.0,h,12.0,0.0)
+    }
+    if !finale && has(s,72) && n % 2 == 0 {
+        target(mut s,base,13,7.0,x+224.0,if high { 34.0 } else { 63.0 },12.0,0.0)
+    }
+    if !finale && has(s,78) && s[KNOTS] >= 3.0 {
+        target(mut s,base,14,2.0,x+372.0,80.0,10.0,2.0)
+    }
+    if finale {
+        // Golden seals alternate across the sky. The final lock needs a pull.
+        let h = if (n/2) % 3 == 0 { 73.0 } else if (n/2) % 3 == 1 { 28.0 } else { 55.0 }
+        target(mut s,base,15,8.0,x+362.0,h,16.0,0.0)
+    } else if harbor {
+        let h = if route == 0 && n == 3 { 56.0 } else { 35.0 + a*31.0 }
+        let r = 14.0 + modif(s,80,5.0)
+        target(mut s,base,15,5.0,x+393.0,h,r,0.0)
+    } else if route > 0 && (n%3 == 1 || (route == 1 && n%4 == 2 && a > 0.35) || route == 2 || (route == 5 && w == 3)) {
+        let species = if route >= 4 { n % 3 } else { route-1 }
+        let r = 14.0 + modif(s,70,8.0)
+        target(mut s,base,15,6.0,x+345.0,22.0+c*46.0,r,species.to_f64())
+    }
+}
+
+priv fn start(mut s: [f64], post: bool) {
+    for i in X..BEST_SKY { s[i] = 0.0 }
+    let route = pos(s[ROUTE])
+    s[MODE] = 1.0
+    s[BEGIN] = s[CHAPTER]
+    s[PREVIOUS] = s[PROGRESS]
+    s[START_ROUTE] = s[ROUTE]
+    if post { s[POST] = 1.0; s[POST_SKY] = s[WEATHER] }
+    s[EYE_START] = if s[CHAPTER]==20.0 { s[EYE] } else { 0.0 }
+    s[LAST_HEIGHT] = s[RECORDS+route]
+    s[FLIGHT_SEED] = if route == 5 { s[SEED] } else { 157.0 + s[ROUTE]*87.0 + (s[VISITS + route].to_u64()%193).to_f64()*13.0 }
+    s[VISITS+route] += 1.0
+    s[Y] = 34.0
+    s[VY] = 78.0
+    s[VX] = 96.0
+    s[NET_Y] = 34.0
+    s[HELPER_Y] = 34.0
+    s[MAX_LINE] = 21.0 + modif(s,0,5.0) + rank(s,0) + 1.5*open_sky(s).to_f64()
+    if route == 4 { s[MAX_LINE] = maxf(s[MAX_LINE], 36.0) }
+    if route == 5 { s[MAX_LINE] = 45.0 }
+    s[LINE] = s[MAX_LINE]
+    s[CHARGE] = if has(s,5) { 1.0+modif(s,1,0.5) } else { 0.6 }
+    s[BURST] = modif(s,5,2.0)
+    s[SHIELD] = s[LEVELS+2] + s[LEVELS+6] + (if s[ENDING]==1.0 { 1.0 } else { 0.0 })
+    s[CATCH_Y] = -1.0
+    s[BASE] = 0.0
+    s[ALT] = 18.0
+    s[PEAK] = 18.0
+    s[TOW] = if s[WING] == 3.0 { 12.0 + modif(s,54,10.0) } else if s[WING] == 0.0 && has(s,59) { 9.0 } else { 0.0 }
+    for n in 0u64..3 { measure(mut s,n) }
+}

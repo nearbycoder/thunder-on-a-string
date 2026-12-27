@@ -1,0 +1,36 @@
+namespace sim
+pub const DT: f64 = 0.008333333333333333
+
+priv fn minf(a: f64, b: f64) -> f64 { if a < b { a } else { b } }
+priv fn maxf(a: f64, b: f64) -> f64 { if a > b { a } else { b } }
+priv fn clamp(x: f64, a: f64, b: f64) -> f64 { maxf(a, minf(x, b)) }
+priv fn abs(x: f64) -> f64 { std.f64.abs(x) }
+priv fn pos(x: f64) -> u64 { maxf(0.0, x).to_u64() }
+priv fn floor(x: f64) -> f64 { std.f64.floor(x) }
+priv fn has(s: [f64], id: u64) -> bool { s[LEVELS + id] == 1.0 }
+priv fn modif(s: [f64], id: u64, n: f64) -> f64 { s[LEVELS + id] * n }
+priv fn rank(s: [f64], branch: u64) -> f64 { s[REPEAT + branch] }
+priv fn bit(x: u32, mask: u32) -> bool { (x & mask) != 0 }
+priv fn mark(mut s: [f64], kind: u64, x: f64, y: f64) {
+    let k = STREAM + 3 * kind
+    s[k] += 1.0
+    s[k+1] = x
+    s[k+2] = y
+}
+priv fn spark(mut s: [f64], kind: u64) {
+    let x = s[X]
+    let y = s[Y]
+    mark(mut s, kind, x, y)
+}
+priv fn income(mut s: [f64], amount: f64) {
+    let actual = clamp(amount, 0.0, 999999999999.0 - s[TOTAL])
+    s[RAIN] += actual
+    s[TOTAL] += actual
+}
+
+@export("game_init")
+pub fn game_init(mut s: [f64]) {
+    for i in 0..SIZE { s[i] = 0.0 }
+    s[VERSION] = 1.0
+    s[SEED] = 1731.0
+}

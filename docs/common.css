@@ -1,0 +1,27 @@
+@font-face{font-family:Lilita;src:url("fonts/lilita.woff2") format("woff2");font-display:swap}
+@font-face{font-family:Barlow;src:url("fonts/barlow.woff2") format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:Nunito;src:url("fonts/nunito-sans.woff2") format("woff2");font-weight:200 1000;font-display:swap}
+@font-face{font-family:Fraunces;src:url("fonts/fraunces.woff2") format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light;--paper:#fff2cc;--paper2:#ffe3a2;--gold:#ffc344;--ink:#0b3449;--sea:#075874;--navy:#092b40;--red:#d73c24;--brick:#a83121;--foam:#8ce7ec;--font:'Nunito',system-ui,sans-serif;--title:'Lilita','Arial Rounded MT Bold',sans-serif;--label:'Barlow',Impact,sans-serif;--reading:'Fraunces',Georgia,serif;font:700 16px/1.4 var(--font);color:var(--ink);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+*{box-sizing:border-box}
+body,h1,h2,h3,p,figure,ul,ol{margin:0}
+h1,h2,h3{font:400 1.6rem/1 var(--title);letter-spacing:.003em}
+button,a,input,select,textarea{font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button,a{color:inherit}button{border:0;cursor:pointer;background:none;padding:0}
+button:disabled{cursor:default}
+a{text-underline-offset:3px}
+body:not([data-view]) :focus-visible,[data-focus]{outline:4px solid #fff;outline-offset:3px;box-shadow:0 0 0 8px #076393!important}
+:where(button,a) .icon{flex-shrink:0}
+.icon{display:inline-block;vertical-align:middle;width:1.28em;height:1.28em;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.sr{position:absolute!important;width:1px!important;height:1px!important;margin:-1px!important;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.eyebrow{font:700 1rem/1.14 var(--label);text-transform:uppercase;letter-spacing:.11em}
+.kite-btn{--fg:var(--paper);--bg:var(--red);--base:#852717;position:relative;isolation:isolate;display:inline-flex;gap:.56em;align-items:center;justify-content:center;min-height:54px;padding:.64em 1.18em;margin-bottom:5px;border:2px solid var(--ink);border-radius:13px 9px 14px 9px;background:var(--bg);color:var(--fg);box-shadow:0 4px var(--base),0 6px 0 var(--ink),0 8px 12px #142e4124;font:400 1.4rem/1 var(--title);text-decoration:none;transition:transform .14s ease,filter .14s}
+.kite-btn::after{position:absolute;inset:4px;content:"";border:1.5px dashed currentColor;border-radius:9px 6px 10px 6px;opacity:.46;pointer-events:none}
+.kite-btn.cream{--fg:var(--ink);--bg:var(--paper);--base:#c28c53}
+.kite-btn.blue{--fg:var(--paper);--bg:var(--sea);--base:#063850}
+.kite-btn.gold{--fg:var(--ink);--bg:var(--gold);--base:#b15b20}
+.kite-btn:disabled{opacity:.53;filter:saturate(.52)}
+@media(hover:hover){button:enabled:hover,.kite-btn:hover{filter:brightness(1.08)}.kite-btn:enabled:hover,a.kite-btn:hover{transform:translateY(-2px) rotate(-.5deg)}}
+.kite-btn:active:enabled,a.kite-btn:active{transform:translateY(3px)}
+.patch{display:inline-block;flex:none;background:url('art/patches.webp') 0 0/300% 300% no-repeat;border-radius:50%;aspect-ratio:1;filter:drop-shadow(0 2px 1px #0018245e)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -1,0 +1,217 @@
+namespace sim
+
+priv fn charge(mut s: [f64], n: f64) {
+    s[CHARGE] = clamp(s[CHARGE]+n, 0.0, 1.0+modif(s,1,0.50))
+}
+priv fn unwind(mut s: [f64], n: f64) {
+    s[LINE] = minf(s[MAX_LINE]+8.0, s[LINE]+n)
+}
+priv fn guard(mut s: [f64]) { s[SHIELD] = minf(3.0, s[SHIELD]+1.0) }
+priv fn combo(mut s: [f64]) {
+    s[COMBO] += 1.0
+    s[BEST_COMBO] = maxf(s[BEST_COMBO],s[COMBO])
+    s[LOOSE] += minf(2.0,floor(s[COMBO]/5.0)*0.5)
+    s[BUFFER] = 2.05 + modif(s,23,1.2)
+    if pos(s[COMBO]) % 10 == 0 {
+        s[LOOSE] += modif(s,28,30.0)
+        spark(mut s,18)
+    }
+}
+
+// source 0 pilot, 1 net, 2 echo.
+priv fn bead(mut s: [f64], i: u64, source: u64) {
+    let net = source == 1
+    let twin = source == 2
+    let builds = source == 0 || (net && has(s,58)) || (twin && has(s,48))
+    if builds { combo(mut s) }
+    let gold = s[i] == 2.0 || s[CHARM] > 0.0 || (has(s,22) && builds && pos(s[COMBO]) % 5 == 0)
+    if s[i] != 2.0 && s[CHARM] > 0.0 { s[CHARM] -= 1.0 }
+    let raw = if gold { 6.0 } else { 2.0 + modif(s,21,1.0) }
+    let ribbon = if s[COMBO] >= 8.0 { 1.0+modif(s,25,1.0) } else { 1.0 }
+    let value = raw * ribbon * (1.0+rank(s,2)*0.05)
+    let multiplier = if twin { 1.0 + rank(s,4)*0.06 } else if net { 1.0+modif(s,58,2.0) } else { 1.0 }
+    s[BEADS] += 1.0
+    s[LOOSE] += value * multiplier
+    if gold {
+        s[GOLDS] += 1.0
+        if s[i+5] == 1.0 { s[STARS] += 1.0 }
+        let time = modif(s,26,0.75)
+        unwind(mut s,time)
+    }
+    if twin {
+        s[ECHO_HAUL] += 1.0
+        let feed = modif(s,44,0.08)
+        charge(mut s,feed)
+    } else {
+        if net { s[CARGO] += 1.0 }
+        charge(mut s, if gold { 0.19 } else { 0.065 })
+    }
+    let k: u64 = if net { 12 } else if twin { 11 } else if gold { 1 } else { 0 }
+    let x = s[i+1]
+    let y = s[i+2]
+    mark(mut s,k,x,y)
+    s[i+4] = 1.0
+}
+priv fn scrap(mut s: [f64], i: u64) {
+    s[KNOTS] += 1.0
+    s[LOOSE] += 12.0*(1.0+rank(s,7)*0.08)
+    if has(s,74) { guard(mut s) }
+    s[i+4] = 1.0
+    spark(mut s,7)
+}
+priv fn greet(mut s: [f64], i: u64) {
+    s[PALS] += 1.0
+    let kind = pos(s[i+5])
+    s[ALLY] = s[i+5]
+    // Three independent flags occupy the otherwise reserved slots.
+    if s[58+kind] == 0.0 { s[58+kind] = 1.0; s[FRIEND_MASK] += 1.0 }
+    s[LOOSE] += 18.0*(1.0+rank(s,7)*0.08) + (if s[ENDING]==3.0 { 20.0 } else { 0.0 })
+    let time = modif(s,71,2.5)
+    unwind(mut s,time)
+    s[BASE] += modif(s,73,45.0)
+    s[CHARM] += modif(s,75,2.0)
+    if has(s,77) { s[RUSH] = s[X]+150.0 }
+    s[LUCK] = 2.0
+    if kind == 0 { charge(mut s,0.4) }
+    if kind == 1 { s[BURST] = maxf(s[BURST],1.8) }
+    if kind == 2 { guard(mut s) }
+    s[i+4] = 1.0
+    spark(mut s,8)
+}
+priv fn gale(mut s: [f64], perfect: bool, high: bool) {
+    let glider = s[WING] == 1.0 || (s[WING] == 0.0 && has(s,59))
+    let refund = if perfect { modif(s,4,1.0) } else { 0.0 }
+    unwind(mut s, if glider { 4.0 + refund } else { refund })
+    s[DRAFTS] += 1.0
+    if high { s[SURF] += 1.0 }
+    let deep = s[DIVE] > 0.22
+    s[POWER] = if deep { 1.0 } else { 0.55 }
+    s[BASE] += if deep { 37.0 } else { 21.0 }
+    s[LOOSE] += if deep { 7.0 } else { 3.0 }
+    s[VY] = if high { 78.0 } else if deep { 144.0 } else { 112.0 }
+    s[SAIL] = if high { 0.16 } else { 0.32 }
+    s[GUST] = 1.08 + modif(s,16,0.6)
+    s[DRUM] = modif(s,35,5.0)
+    if deep && has(s,18) { guard(mut s) }
+    charge(mut s, if deep { 0.6 } else { 0.38 })
+    spark(mut s,2)
+}
+priv fn strike(mut s: [f64], fog: bool) {
+    if s[PANIC] > 0.0 { return }
+    s[PANIC] = if fog { 1.4 } else { 0.7 }
+    if s[SHIELD] > 0.0 {
+        s[SHIELD] -= 1.0
+        if !fog { s[LOOSE] += modif(s,64,22.0) }
+        spark(mut s,10)
+        return
+    }
+    if !fog {
+        s[HITS] += 1.0
+        let danger = if s[WING] == 2.0 { 2.0 } else { 0.0 }
+        s[LINE] -= 3.0 + danger - modif(s,62,2.0)
+        if !has(s,68) {
+            s[DRAG] = 0.8
+            s[COMBO] = 0.0
+            s[VY] = -44.0
+        }
+        spark(mut s,5)
+    } else {
+        s[LINE] -= 1.7
+        spark(mut s,15)
+    }
+}
+priv fn graze(mut s: [f64], d: f64) {
+    s[NEAR] += 1.0
+    s[LINK] = 3.0
+    let diver = s[WING] == 2.0
+    let mult = if diver { 2.0 } else { 1.0 }
+    let thread = if d <= 15.0 { modif(s,67,55.0) } else { 0.0 }
+    s[LOOSE] += (18.0 + thread) * mult * (1.0 + rank(s,6)*0.10)
+    let feed = if has(s,61) { 1.5 } else { 0.6 }
+    charge(mut s,feed)
+    if has(s,63) { s[GUST] = 1.5; s[POWER] = 0.8 }
+    if has(s,65) { guard(mut s) }
+    if has(s,66) { s[RUSH] = s[X]+120.0 }
+    if has(s,69) && pos(s[NEAR]) % 3 == 0 {
+        unwind(mut s,5.0)
+        s[CHARM] += 3.0
+    }
+    if diver && has(s,57) {
+        s[BURST] = 2.0
+        s[BASE] += 60.0
+    }
+}
+priv fn eye_ring(mut s: [f64], i: u64, pull: bool) {
+    let last = s[DOORS] + s[EYE_START] >= 3.0
+    if last {
+        s[WATCH] = 0.6
+        charge(mut s,1.0)
+        if !pull && s[EARLY] <= 0.0 { return }
+    }
+    s[i+4] = 1.0
+    s[DOORS] += 1.0
+    if s[CHAPTER] == 20.0 { s[EYE] = minf(4.0, s[EYE]+1.0) }
+    s[LOOSE] += 140.0
+    s[BURST] = 1.5
+    unwind(mut s,3.0)
+    spark(mut s,13)
+    if last {
+        spark(mut s,14)
+        finish(mut s,4,false)
+    }
+}
+priv fn pass(mut s: [f64], i: u64, ride: bool, pull: bool, assist: f64) {
+    let kind = pos(s[i])
+    let dx = s[i+1]-s[X]
+    let dy = abs(s[i+2]-s[Y])
+    let radius = s[i+3]+assist
+    if kind == 1 || kind == 2 || kind == 7 {
+        let patch = kind == 7
+        let magnet = if patch { 1.0 } else { 1.0 + modif(s,20,0.35) }
+        let attracted = !patch && ((dx>=0.0 && s[i+1] <= s[RUSH]) || (has(s,27) && s[EARLY]>0.0 && dx*dx+dy*dy<1296.0))
+        let tail = patch && has(s,76) && dx<0.0 && dx> -36.0 && abs(s[NET_Y]-s[i+2])<18.0
+        let self_hit = abs(dx)<12.0*magnet && dy<radius*magnet
+        let net = s[TOW]>0.0 && abs(dx+42.0)<11.0 && abs(s[NET_Y]-s[i+2])<s[TOW]+assist
+        let echo = has(s,40) && abs(dx+18.0)<9.0 &&
+            (kind == 1 || (kind == 2 && has(s,41)) || (patch && has(s,45)))
+        let dif = s[i+2]-s[HELPER_Y]
+        let twin = echo && (abs(dif)<12.0 || (has(s,42) && abs(dif-15.0)<12.0) || (has(s,47) && abs(dif+15.0)<12.0))
+        if self_hit || attracted || tail || net || twin {
+            if patch { scrap(mut s,i) }
+            else if self_hit || attracted { bead(mut s,i,0) }
+            else if net { bead(mut s,i,1) }
+            else { bead(mut s,i,2) }
+        }
+    } else if kind == 3 && abs(dx)<15.0 && dy<=radius {
+        s[i+4] = 1.0
+        let high = s[i+2] >= 55.0
+        gale(mut s,dy<=10.0,high)
+    } else if kind == 4 && dx<=0.0 {
+        s[i+4] = 1.0
+        let danger = s[i+3] - assist*0.5
+        if dy < danger && !(s[WING] == 2.0 && has(s,55) && s[EARLY]>0.0) {
+            strike(mut s,false)
+        } else if dy < 26.0 + modif(s,60,7.0) + assist {
+            graze(mut s,dy)
+            let cloud_x = s[i+1]
+            let cloud_y = s[i+2]
+            mark(mut s,6,cloud_x,cloud_y)
+        }
+    } else if kind == 5 && dx<=0.0 {
+        s[i+4] = 1.0
+        if dy <= radius && !ride {
+            spark(mut s,9)
+            finish(mut s,1,dy<=5.0)
+        } else {
+            s[SKIPS] += 1.0
+            let line = modif(s,85,3.0)
+            unwind(mut s,line)
+            spark(mut s,16)
+        }
+    } else if kind == 6 && abs(dx)<22.0 && dy<radius {
+        greet(mut s,i)
+    } else if kind == 8 && abs(dx)<23.0 && dy<=radius {
+        eye_ring(mut s,i,pull)
+    }
+    if dx < -59.0 { s[i+4] = 2.0 }
+}

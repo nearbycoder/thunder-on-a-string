@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#054668">
+  <title>Thunder on a String · A free kite adventure</title>
+  <meta name="description" content="Fly a storm kite from a laundromat roof. Dive into updrafts, collect rain and stitch a flock of helpers in this free solo browser game.">
+  <meta property="og:title" content="Thunder on a String">
+  <meta property="og:type" content="website">
+  <meta property="og:description" content="Catch a storm on a kite string. Bring the rain home.">
+  <meta property="og:url" content="https://nearbycoder.github.io/thunder-on-a-string/">
+  <meta property="og:image" content="https://nearbycoder.github.io/thunder-on-a-string/art/share.jpg">
+  <meta property="og:image:alt" content="A red kite soars over Pip’s traveling laundromat. Thunder on a String.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://nearbycoder.github.io/thunder-on-a-string/">
+  <link rel="icon" href="art/icon.svg">
+  <link rel="preload" as="image" href="art/wordmark.webp">
+  <link rel="preload" href="fonts/lilita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="common.css">
+  <link rel="stylesheet" href="valley.css">
+</head>
+<body>
+  <a class="skip" href="#guide">Skip to controls</a>
+  <header class="panorama" id="sky">
+    <picture>
+      <source media="(max-aspect-ratio: 4/5), (max-width: 630px) and (orientation: portrait)" srcset="art/portrait.webp" width="941" height="1672">
+      <img class="painting" src="art/cover.webp" alt="On the roof of a yellow laundry bus, Pip flies a patched red kite high above a sunlit valley." width="1672" height="941" fetchpriority="high">
+    </picture>
+    <canvas aria-hidden="true" id="wind"></canvas>
+    <div class="title">
+      <h1><img class="mark" src="art/wordmark.webp" width="1774" height="887" alt="Thunder on a String" fetchpriority="high"></h1>
+      <nav aria-label="Start">
+        <a class="kite-btn start" href="play/"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2 21 9 11 19 3 8ZM4 8 20 9M13 3 11 19Q12 23 6 21"/></svg>Play free</a>
+        <a class="kite-btn cream" href="video/trailer-720.mp4" id="watch"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path fill="currentColor" stroke="none" d="M9 6.8 17 12 9 17.2Z"/></svg>Watch trailer</a>
+      </nav>
+    </div>
+    <a href="#story" class="down"><span>About the game</span><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3V20M5 13 12 20 19 13"/></svg></a>
+  </header>
+  <main>
+    <section class="journal" id="story">
+      <div class="wash" id="wash" aria-label="Laundry line" role="group">
+        <svg viewBox="0 0 1000 66" preserveAspectRatio="none" aria-hidden="true"><path d="M-5 0Q506 125 1005 0"/><path d="M-5 0Q506 125 1005 0"/></svg>
+        <span class="clue" id="forecast" role="status">Psst. Pull a sock.</span>
+      </div>
+      <div class="wrap opening">
+        <div class="story">
+          <p class="eyebrow"><span data-icon="wind"></span> A solo sky adventure</p>
+          <h2>Forty days<br> without rain.</h2>
+          <p>The taps on the Dry Mile are blowing dust. Pip has one red kite, a laundromat on wheels and a roof that makes a surprisingly good runway.</p>
+          <p>Dive into the wind. Pull the line taut. Every drop you catch buys another stitch, and every scrap of cloth tells you a little more about the last pilot.</p>
+          <a class="under" href="#guide">Learn to fly <span data-icon="down"></span></a>
+        </div>
+        <figure id="log" class="log">
+          <a id="expand" href="shots/dry-mile.webp" aria-label="Enlarge gameplay screenshot">
+            <img id="picture" loading="lazy" width="1920" height="1080" src="shots/dry-mile.webp" alt="Pip’s red kite follows the first beads into a towering cloud.">
+            <span data-icon="external" class="corner"></span>
+          </a>
+          <figcaption>
+            <button class="round" id="previous" aria-label="Previous screenshot"><span data-icon="left"></span></button>
+            <span class="text" aria-live="polite"><span class="eyebrow">Flight log <span id="count">01 / 10</span></span><strong id="place">The Dry Mile</strong></span>
+            <button class="round" id="next" aria-label="Next screenshot"><span data-icon="right"></span></button>
+          </figcaption>
+        </figure>
+      </div>
+    </section>
+    <section class="workbench" id="workshop">
+      <div class="wrap">
+        <div class="rig">
+          <canvas id="sail" width="900" height="610" aria-hidden="true"></canvas>
+          <div id="wings" class="tabs" role="group" aria-label="Preview a kite"></div>
+        </div>
+        <div class="workcopy">
+          <p class="eyebrow"><span data-icon="wrench"></span> Nine workshop branches</p>
+          <h2>90 ways to stitch<br> a better kite.</h2>
+          <p>Fit a dew kettle to the roof. Train paper twins to retrace your richest flight. Mix wings, rigging and storm gear, then unpick a whole branch for a full refund.</p>
+          <div class="spec" aria-live="polite">
+            <h3 id="wing-name">Red diamond</h3>
+            <p id="wing-story">Pip’s first kite. A little pull on a stubborn old string can take it a very long way.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section id="guide" class="handbook wrap">
+      <div class="manual">
+        <p class="eyebrow"><span data-icon="book"></span> The roof crew’s flight manual</p>
+        <h2>Catch a storm.</h2>
+        <div id="inputs" class="tabs" role="group" aria-label="Show controls for">
+          <button data-input="touch">Touch &amp; mouse</button>
+          <button data-input="keys">Keyboard</button>
+          <button data-input="pad">Gamepad</button>
+        </div>
+        <dl id="moves" aria-live="polite">
+          <dt>Steer</dt><dd>Tap a height or hold Rise or Dive.</dd>
+          <dt>Slingshot</dt><dd>Dive for the arrows, then hold Pull.</dd>
+          <dt>Bank</dt><dd>Thread a copper hoop to return. Hold Ride to stay out.</dd>
+        </dl>
+        <p class="note">Your flight saves on this device. Settings include guided flight, sticky buttons, slower wind, captions, and separate sound and motion controls.</p>
+      </div>
+      <aside class="crew">
+        <div class="crew-tag eyebrow">Voices from the roof</div>
+        <div id="people"></div>
+        <blockquote id="quote" aria-live="polite">“One red kite. One very dry town.”</blockquote>
+        <audio id="banter" preload="none"></audio>
+      </aside>
+    </section>
+    <section class="closeup">
+      <div>
+        <p class="eyebrow">Free in your browser · No account</p>
+        <h2>Bring the rain home.</h2>
+        <p>Face the eye of the storm, choose where the water flows, then chase a new record in six kinds of weather.</p>
+        <a class="kite-btn start" href="play/"><span data-icon="kite"></span>Play now</a>
+      </div>
+    </section>
+  </main>
+  <footer>
+    <div class="wrap">
+      <div>
+        <h3>Thunder on a String</h3>
+        <p>Made by NearbyCoder with OpenAI Codex.<br>Flight and progression in Blood and WebAssembly.</p>
+      </div>
+      <nav aria-label="Credits and support">
+        <button id="credits">Credits</button>
+        <a href="https://github.com/nearbycoder/thunder-on-a-string">Source code <span data-icon="external"></span></a>
+        <a href="https://buymeacoffee.com/nearbycoder"><span data-icon="heart"></span> Buy me a coffee</a>
+      </nav>
+    </div>
+  </footer>
+  <dialog id="cinema" aria-labelledby="trailer-title">
+    <div class="bar"><h2 id="trailer-title">Gameplay trailer</h2><button type="button" id="cc" aria-label="English captions" aria-pressed="true" title="English captions">CC</button><button class="round" data-close aria-label="Close trailer"><span data-icon="close"></span></button></div>
+    <video id="movie" controls playsinline preload="none" poster="video/poster.jpg" width="1280" height="720">
+      <source src="video/trailer-720.mp4" type="video/mp4">
+      <track kind="captions" src="video/trailer.en.vtt" label="English" srclang="en" default>
+      <a href="video/trailer-720.mp4">Watch the trailer</a>
+    </video>
+    <div class="extras"><a href="video/transcript.txt" target="_blank" rel="noopener">Transcript</a>
+      <a href="video/trailer.mp4" download="Thunder-on-a-String.mp4">Download 1080p</a>
+      <a href="play/">Play free <span data-icon="go"></span></a>
+    </div>
+  </dialog>
+  <dialog id="viewer" aria-label="Flight log">
+    <div class="bar"><h2 id="full-name"></h2><button class="round" data-close aria-label="Close screenshot"><span data-icon="close"></span></button></div>
+    <img id="full" alt="" width="1920" height="1080">
+    <div class="extras">
+      <button class="round" id="prev-full" aria-label="Previous screenshot"><span data-icon="left"></span></button>
+      <p id="details" aria-live="polite"></p>
+      <button class="round" id="next-full" aria-label="Next screenshot"><span data-icon="right"></span></button>
+    </div>
+  </dialog>
+  <dialog id="roll" aria-labelledby="people-title">
+    <div class="bar"><h2 id="people-title">On the clothesline</h2><button class="round" data-close aria-label="Close credits"><span data-icon="close"></span></button></div>
+    <div class="copy">
+      <p>Designed and built by NearbyCoder with OpenAI Codex. The flight model, workshop, story rules and economy run in Blood, compiled to WebAssembly.</p>
+      <p>Original illustrations with OpenAI ImageGen. Original music, sound effects and fictional voices with OpenAI Sound. Meet Pip the pilot, Bram the mechanic and Marlo, keeper of the old routes.</p>
+      <p>Listen to <a href="music/rooftop.mp3">Boiler on the Roof</a>, <a href="music/spool.mp3">Catch a Thread</a> and <a href="music/eye.mp3">The Long Eye</a>.</p>
+      <p>Set in Lilita One, Nunito Sans, Barlow Condensed and Fraunces. Code under MIT. Original media under CC BY 4.0 where rights permit. Fonts under the SIL Open Font License.</p>
+      <p><a href="https://github.com/nearbycoder/thunder-on-a-string">Source, credits and licenses</a></p>
+    </div>
+  </dialog>
+  <script type="module" src="valley.js"></script>
+</body>
+</html>

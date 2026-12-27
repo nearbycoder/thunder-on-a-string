@@ -1,0 +1,96 @@
+import {start,newPage} from './driver.mjs';
+import {serve} from '../tools/serve.mjs';
+import {load,story} from './flights.mjs';
+import * as L from '../docs/play/layout.js';
+import {slots,inspect,envelope} from '../docs/play/save.js';
+import assert from 'node:assert/strict';
+
+const server=await serve(),browser=await start(process.env.BROWSER||'chrome');
+const url='http://127.0.0.1:'+server.address().port+'/thunder-on-a-string/play/';
+const ready=(d,value)=>d.page.waitForFunction(name=>document.body?.dataset.view===name,value,{polling:20,timeout:3500});
+const q=await load();
+try{
+ const e=await load();story(e,'guided',{stop:9});e.cmd(3);
+ const amount=e.s[L.RAIN];
+ const allowed=e.wait(86400,true);
+ const h=await load();story(h,'guided',{stop:9});h.cmd(3);
+ const original=envelope(h.capture(),Date.now()-86400000);
+ const d=await newPage(browser,url,{shared:true,initial:{[slots.live]:original}});
+ const {page,press,back,advance,view,read}=d;
+ const prefs=()=>page.evaluate(k=>JSON.parse(localStorage.getItem(k)),slots.preferences);
+ assert.equal(await view(),'recap');
+ assert.equal((await read())[L.RAIN],amount+allowed);
+ assert.match(await page.locator('.panel-body').textContent(),/Cap ·/);
+ await press('back');
+ await press('launch');await advance(50);await page.keyboard.down('Space');await advance(130);
+ await page.keyboard.up('Space');
+ await page.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
+ assert.equal(await view(),'pause');
+ const old=await read();
+ await advance(500,125);
+ assert.equal((await read())[L.TIME],old[L.TIME]);
+ await page.evaluate(()=>window.dispatchEvent(new Event('pageshow')));
+ await page.reload();await d.loaded();
+ assert.equal(await view(),'pause');assert.equal((await read())[L.Y],old[L.Y]);
+ assert.match(await page.locator('.panel').textContent(),/Your line is safe/);
+ await press('resume');await advance(30);await d.pause();
+ assert.ok((await read())[L.TIME]>old[L.TIME]);
+ await press('saves');
+ const transfer=page.waitForEvent('download',{timeout:6000});
+ await press('export');
+ const download=await transfer;
+ const pieces=[];
+ for await(const piece of await download.createReadStream())pieces.push(piece);
+ const raw=Buffer.concat(pieces).toString();
+ const saved=inspect(raw,q).data;
+ assert.equal(saved[L.MODE],1);
+ await press('reset');await press('new');
+ assert.equal(await view(),'home');assert.equal((await read())[L.RUNS],0);
+ await press('settings');
+ for(const k of ['motion','flashes','contrast','captions','mute','sling','latch','prompts'])await press('toggle:'+k);
+ await page.evaluate(()=>{
+   for(let input of document.querySelectorAll('[data-volume]')){
+     input.value={music:23,effects:45,speech:67}[input.dataset.volume];
+     input.dispatchEvent(new Event('input',{bubbles:true}));
+   }
+ });
+ const o=await prefs();
+ assert.deepEqual([o.music,o.effects,o.speech,o.captions,o.mute,o.contrast,o.motion,o.flashes],[23,45,67,false,true,true,false,false]);
+ await press('saves');
+ const upload=text=>page.locator('#file').setInputFiles({name:'flight.json',mimeType:'application/json',buffer:Buffer.from(text)});
+ await upload('bad');
+ await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('damaged'),null,{polling:10});
+ assert.equal((await read())[L.RUNS],0);
+ await upload(raw);await ready(d,'confirm');await press('replace');await ready(d,'pause');
+ assert.deepEqual(await read(),saved);
+ await press('saves');await press('undo');await press('swap');await ready(d,'home');
+ assert.equal((await read())[L.RUNS],0);
+ await press('settings');await press('saves');await press('undo');await press('swap');await ready(d,'pause');
+ assert.deepEqual(await read(),saved);
+ await press('land');await press('home');assert.equal(await view(),'home');
+ await page.reload();await d.loaded();
+ assert.deepEqual(await prefs(),o);assert.ok((await read())[L.RUNS]>0);
+ const second=await page.context().newPage();
+ await second.goto(url);
+ await ready(d,'conflict');
+ assert.ok(await d.visible('[data-act=export]'));
+ assert.ok(await d.visible('[data-act=reload]'));
+ await second.close();assert.deepEqual(d.errors,[]);await page.close();
+ console.log('Browser recap, suspend, reload, real file download, failed import, confirmed restore, undo, preferences and second tab passed.');
+
+ const recover=await newPage(browser,url,{initial:{[slots.live]:'corrupted',[slots.backup]:original}});
+ assert.equal(await recover.view(),'recap');assert.match(await recover.page.locator('.panel').textContent(),/recovered/);
+ assert.equal((await recover.read())[L.CHAPTER],9);
+ assert.deepEqual(recover.errors,[]);await recover.page.close();
+
+ const unsupported=await browser.newPage();const errors=[];
+ unsupported.on('pageerror',e=>errors.push(e.message));
+ await unsupported.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw new DOMException('Unavailable')}}));
+ await unsupported.goto(url);await unsupported.locator('.alert').waitFor();
+ await unsupported.locator('[data-act=launch]').click();
+ await unsupported.locator('[data-act=pause]').click();
+ await unsupported.locator('[data-act=saves]').click();
+ assert.match(await unsupported.locator('.panel').textContent(),/unavailable/i);
+ assert.deepEqual(errors,[]);await unsupported.close();
+ console.log('Recovered backup and storage-disabled session passed.');
+}finally{await browser.close();server.close();}

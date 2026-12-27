@@ -1,0 +1,29 @@
+{
+  "title": "Thunder on a String",
+  "slug": "thunder-on-a-string",
+  "play": "play/",
+  "repo": "https://github.com/nearbycoder/thunder-on-a-string",
+  "cover": "art/cover.webp",
+  "screenshots": [
+    "shots/dry-mile.webp",
+    "shots/hoop.webp",
+    "shots/workshop.webp",
+    "shots/orchard.webp",
+    "shots/shoal.webp",
+    "shots/collector.webp",
+    "shots/thunder.webp",
+    "shots/eye.webp",
+    "shots/afterrain.webp",
+    "shots/airmail.webp"
+  ],
+  "trailer": "video/trailer-720.mp4",
+  "poster": "video/poster.jpg",
+  "captions": "video/trailer.en.vtt",
+  "transcript": "video/transcript.txt",
+  "voice": "speech/pip0.mp3",
+  "voiceText": "One red kite. One very dry town.",
+  "voiceName": "Pip",
+  "wasm": "play/game.wasm",
+  "upgradeCount": 90,
+  "tagline": "Catch a storm on a kite string. Bring the rain home."
+}

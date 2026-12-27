@@ -1,0 +1,237 @@
+namespace sim
+
+// The story follows the laundry road. Most contracts are cumulative so a
+// tangled line never wastes a trip. The two personal bests keep the high mark.
+priv fn need(ch: u64) -> f64 {
+    match ch {
+        0 => 12.0, 1 => 5.0, 2 => 4.0, 3 => 1.0, 4 => 5.0,
+        5 => 11.0, 6 => 1450.0, 7 => 5.0, 8 => 10.0, 9 => 8.0,
+        10 => 10.0, 11 => 5.0, 12 => 3300.0, 13 => 14.0, 14 => 3.0,
+        15 => 5.0, 16 => 730.0, 17 => 9.0, 18 => 6.0, 19 => 10.0,
+        _ => 4.0
+    }
+}
+priv fn achieved(s: [f64], ch: u64) -> f64 {
+    if ch == 20 { return s[EYE] }
+    if pos(s[START_ROUTE]) != ch / 5 { return 0.0 }
+    match ch {
+        0 => s[BEADS],
+        1 => s[DRAFTS],
+        2 | 13 => s[SLINGS],
+        3 | 14 => if s[FINISH] == 1.0 { 1.0 } else { 0.0 },
+        4 | 9 | 19 => s[KNOTS],
+        5 => s[GOLDS],
+        6 => floor(s[PEAK]),
+        7 | 10 => s[PALS],
+        8 => s[BEST_COMBO],
+        11 => s[SURF],
+        12 => floor(s[X]),
+        15 => s[NEAR],
+        16 => floor(s[PEAK]),
+        17 => s[STARS],
+        18 => s[BOOSTS],
+        _ => 0.0
+    }
+}
+priv fn goal(s: [f64]) -> f64 {
+    let ch = pos(s[BEGIN])
+    let n = achieved(s, ch)
+    if ch == 20 { return s[EYE] }
+    if ch == 8 || ch == 12 || ch == 16 { return minf(need(ch),maxf(n,s[PREVIOUS])) }
+    minf(need(ch), s[PREVIOUS]+n)
+}
+priv fn purse(ch: u64) -> f64 {
+    if ch == 20 { return 2400.0 }
+    let stage = (ch/5).to_f64()+1.0
+    let patch = if ch%5 == 4 { 2.0 } else { 1.0 }
+    floor(stage*stage*30.0*patch)
+}
+
+@export("game_story")
+pub fn game_story(s: [f64], ch: u64, field: u32) -> f64 {
+    if ch > 20 { return 0.0 }
+    match field {
+        0 => need(ch), 1 => if s[MODE] == 1.0 { goal(s) } else { s[PROGRESS] },
+        2 => purse(ch), 3 => achieved(s,ch), _ => 0.0
+    }
+}
+priv fn advance(mut s: [f64]) {
+    let ch = pos(s[CHAPTER])
+    s[EXTRA] = purse(ch)
+    s[MET] = 1.0
+    s[PROGRESS] = 0.0
+    s[GOAL_TRIES] = 0.0
+    s[CHAPTER] += 1.0
+    if ch < 20 && ch % 5 == 4 {
+        s[ROUTE] = s[CHAPTER] / 5.0
+        s[PAGES] += 1.0
+    }
+    if ch == 20 { s[MODE] = 3.0 }
+}
+
+priv fn best_tape(mut s: [f64], gross: f64) {
+    if s[RECORD_SIZE] < 15.0 || gross < s[ECHO_SCORE] { return }
+    s[ECHO_SCORE] = gross
+    s[ECHO_SIZE] = s[RECORD_SIZE]
+    s[ECHO_ROUTE] = s[START_ROUTE]
+    s[ECHO_SEED] = s[FLIGHT_SEED]
+    s[ECHO_WING] = s[WING]
+    for j in 0..SAMPLES { s[ECHO+j] = s[TAPE+j] }
+    s[NEW_ECHO] = 1.0
+}
+priv fn payoff(s: [f64], finish: u64, center: bool) -> f64 {
+    if s[TIME] < 0.4 && s[BEADS] == 0.0 { return 0.0 }
+    let level = s[START_ROUTE]
+    let climb = floor(s[PEAK]/100.0)*modif(s,82,6.0) + s[PEAK]*0.11
+    let amount = s[LOOSE]+climb+minf(12.0,s[TIME]*1.25)
+    let saved = 0.75 + modif(s,9,0.25)
+    let loss = saved + modif(s,36, (1.0-saved)*0.5)
+    let paid = if finish == 1 {
+        let margin = 1.5 + modif(s,81,0.25) + modif(s,84,0.2)*s[SKIPS] + 0.04*rank(s,8)
+        let bonus = if center { modif(s,83,100.0) } else { 0.0 }
+        let streak = if s[STREAK] >= 1.0 { modif(s,87,0.30) } else { 0.0 }
+        amount * (margin + streak) + bonus + modif(s,86,45.0)*s[SHIELD]+modif(s,89,8.0)*s[COMBO]
+    } else if finish == 4 { amount * 2.0 } else { amount * loss }
+    let bonus = modif(s,49,0.1)*helpers(s) + modif(s,79,0.06)*s[FRIEND_MASK] + rank(s,5)*0.03
+    let weather = 1.0 + level * 0.32 + floor(level/2.0)*0.16
+    floor(paid * weather * (1.0 + bonus) + (if finish == 1 { modif(s,88,60.0) * roof(s) } else { 0.0 }))
+}
+
+@export("game_estimate")
+pub fn game_estimate(s: [f64], bank: bool) -> f64 {
+    if bank { payoff(s,1,false) } else { payoff(s,2,false) }
+}
+
+priv fn seed_score(s: [f64]) -> f64 {
+    let feat = match pos(s[WEATHER]) {
+        0 => s[KNOTS] * 135.0, 1 => s[NEAR] * 140.0,
+        2 => s[SLINGS] * 110.0, 3 => s[PALS] * 135.0,
+        4 => s[BEST_COMBO]*14.0, _ => s[STARS]*145.0
+    }
+    let full = if s[FINISH] == 1.0 { 300.0 } else { 0.0 }
+    floor(s[BEADS]*9.0 + s[PEAK]*0.75 + feat + full)
+}
+@export("game_score")
+pub fn game_score(s: [f64]) -> f64 { seed_score(s) }
+
+@export("game_stamp")
+pub fn game_stamp(level: u32) -> f64 { stamp(level) }
+priv fn stamp(level: u32) -> f64 {
+    match level { 1 => 1450.0, 2 => 3250.0, 3 => 5700.0, _ => 0.0 }
+}
+priv fn honor(score: f64) -> f64 {
+    if score >= stamp(3) { 3.0 } else if score >= stamp(2) { 2.0 }
+    else if score >= stamp(1) { 1.0 } else { 0.0 }
+}
+priv fn finish_seed(mut s: [f64]) {
+    let score = seed_score(s)
+    let medal = honor(score)
+    if s[LAST_SEED] != s[SEED] || s[LAST_WEATHER] != s[WEATHER] { s[LAST_BEST] = 0.0 }
+    s[MEDAL] = medal
+    s[STAMPS] += medal
+    s[CHECKS] = score
+    s[LAST_SEED] = s[SEED]
+    s[LAST_WEATHER] = s[WEATHER]
+    s[LAST_BEST] = maxf(s[LAST_BEST],score)
+    s[SKY_SCORE] = maxf(s[SKY_SCORE],score)
+    let w = pos(s[WEATHER])
+    let k = BADGES + w
+    let improved = maxf(0.0,medal - s[k])
+    if score > s[BEST_SKY+w] {
+        s[BEST_SKY+w] = score
+        s[BEST_SEED+w] = s[SEED]
+    }
+    if improved > 0.0 {
+        s[STAMP_COUNT] += improved
+        s[k] = medal
+        if s[RIBBON] == 0.0 && s[STAMP_COUNT] == medal { s[RIBBON] = s[WEATHER]+1.0 }
+        if s[STAMP_COUNT] == 18.0 { s[RIBBON] = 7.0 }
+    }
+    s[EXTRA] = medal*450.0 + improved * 1200.0
+    s[ENTRIES] += 1.0
+}
+
+// 1 bank, 2 out of line, 3 pilot's return, 4 eye opened, 5 seed clock.
+priv fn finish(mut s: [f64], reason: u64, center: bool) {
+    if s[MODE] != 1.0 { return }
+    let idx = pos(s[START_ROUTE])
+    let gross = payoff(s,reason,center)
+    s[MODE] = 2.0
+    s[FINISH] = reason.to_f64()
+    s[RUNS] += 1.0
+    s[RECORD] = maxf(s[PEAK], s[RECORD])
+    s[RECORDS+idx] = maxf(s[PEAK], s[RECORDS+idx])
+    s[HIGH_COMBO] = maxf(s[HIGH_COMBO], s[BEST_COMBO])
+    s[COLLECTED] += s[BEADS]
+    s[SHOTS] += s[SLINGS]
+    s[BRUSHES] += s[NEAR]
+    s[FRIENDS] += s[PALS]
+    s[SKY_TIME] += s[TIME]
+    if reason == 1 {
+        s[BANKS] += 1.0
+        s[STREAK] += 1.0
+        if center { s[PROOF] = 1.0 }
+    } else { s[STREAK] = 0.0 }
+    if s[POST] == 1.0 {
+        finish_post(mut s)
+    } else if idx == 5 {
+        finish_seed(mut s)
+    } else if s[CHAPTER] <= 20.0 && idx == pos(s[CHAPTER])/5 {
+        let earned = goal(s)
+        s[GAIN] = earned - s[PREVIOUS]
+        s[PROGRESS] = earned
+        if earned >= need(pos(s[CHAPTER])) { advance(mut s) }
+        else if s[TIME] > 10.0 { s[GOAL_TRIES] += 1.0 }
+    }
+    if s[POST] == 0.0 { best_tape(mut s,gross) }
+    s[AWARD] = gross + s[EXTRA]
+    let payout = s[AWARD]
+    income(mut s,payout)
+}
+
+// Host commands are requests, never writes to the simulation.
+@export("game_command")
+pub fn game_command(mut s: [f64], action: u32, arg: u32) -> i32 {
+    let v = arg.to_f64()
+    if action == 1 && (s[MODE] == 0.0 || s[MODE] == 2.0) {
+        start(mut s,false)
+    } else if action == 2 && s[MODE] == 1.0 {
+        finish(mut s,3,false)
+    } else if action == 3 && s[MODE] == 2.0 {
+        s[MODE] = 0.0
+    } else if action == 4 && s[MODE] == 3.0 && arg > 0 && arg <= 3 {
+        s[ENDING] = v
+        s[MODE] = 4.0
+        s[ROUTE] = 5.0
+        s[DELIVERY] = 1.0
+    } else if action == 5 && s[MODE] == 4.0 {
+        s[MODE] = 0.0
+    } else if action == 6 && s[MODE] != 1.0 && arg.to_u64() <= open_sky(s) {
+        s[ROUTE] = v
+    } else if action == 7 && s[MODE] != 1.0 && (arg == 0 || (arg <= 3 && has(s,49 + arg.to_u64()))) {
+        s[WING] = v
+    } else if action == 8 && s[MODE] != 1.0 && s[ENDING] > 0.0 && arg > 0 && arg <= 999999 {
+        s[SEED] = v
+    } else if action == 9 && s[MODE] != 1.0 && s[ENDING] > 0.0 && arg <= 5 {
+        s[WEATHER] = v
+    } else if action == 10 && s[MODE] != 1.0 && s[ENDING] > 0.0 && arg > 0 && arg <= 3 {
+        s[ENDING] = v
+        s[DELIVERY] += 1.0
+    } else if action == 11 && s[MODE] != 1.0 && s[GOAL_TRIES] >= 3.0 && s[CHAPTER] < 20.0 {
+        // Optional help on a stubborn contract after three real flights.
+        advance(mut s)
+        let bounty = s[EXTRA]
+        income(mut s,bounty)
+        s[MODE] = 0.0
+    } else if action == 12 && s[MODE] != 1.0 && s[ENDING] > 0.0 &&
+        (arg == 0 || (arg <= 6 && s[BADGES+arg.to_u64()-1] > 0.0) || (arg == 7 && s[STAMP_COUNT] == 18.0)) {
+        s[RIBBON] = v
+    } else if action == 13 && (s[MODE] == 0.0 || s[MODE] == 2.0) && s[ENDING]>0.0 && arg<6 {
+        s[ROUTE] = 5.0
+        s[WEATHER] = v
+        start(mut s,true)
+    } else if action == 14 && s[MODE]!=1.0 && s[REPLIES]==6.0 && arg<=1 {
+        s[PIN] = v
+    } else { return 0 }
+    1
+}

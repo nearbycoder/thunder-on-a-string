@@ -1,0 +1,214 @@
+namespace sim
+
+// The wind carries the kite forward. Steering changes pitch, with a spring
+// for point steering and a velocity target for keys and analog controls.
+// Holding pull makes a single request until released (or the next thermal).
+priv fn heave(mut s: [f64]) {
+    let sling = s[GUST] > 0.0
+    let price = 0.45 - modif(s,3,0.11)
+    if s[COOLDOWN] > 0.0 || (s[CHARGE] < price && !sling) { return }
+    charge(mut s,-price)
+    s[EARLY] = 0.37
+    s[COOLDOWN] = 0.72
+    s[REELS] += 1.0
+    let lift = if s[WING] == 1.0 { 0.75 } else { 1.0 }
+    if pos(s[REELS])%3 == 0 && has(s,7) { unwind(mut s,1.5) }
+    if sling {
+        let mult = if s[WING] == 2.0 { 1.45 } else { lift }
+        let extra = modif(s,19,minf(120.0,s[SLINGS]*12.0))
+        s[BASE] += (54.0 + s[POWER]*36.0 + modif(s,15,38.0) + extra)*mult
+        s[LOOSE] += 12.0 + s[POWER]*6.0
+        s[SLINGS] += 1.0
+        s[CHARM] += modif(s,29,3.0)
+        s[BURST] = 1.55
+        s[GUST] = 0.0
+        s[VY] = maxf(s[VY],108.0)
+        s[SAIL] = 0.23
+        spark(mut s,4)
+    } else {
+        s[BASE] += 22.0*lift
+        s[BURST] = 0.82
+        s[VY] = maxf(s[VY],84.0)
+        s[SAIL] = 0.18
+        spark(mut s,3)
+    }
+    if s[LINK] > 0.0 { s[BOOSTS] += 1.0; s[LINK] = 0.0 }
+}
+
+priv fn decay(mut s: [f64], k: u64) { s[k] = maxf(0.0, s[k] - DT) }
+priv fn timers(mut s: [f64]) {
+    decay(mut s,BURST)
+    decay(mut s,SAIL)
+    decay(mut s,GUST)
+    decay(mut s,COOLDOWN)
+    decay(mut s,EARLY)
+    decay(mut s,DRAG)
+    decay(mut s,BUFFER)
+    decay(mut s,PANIC)
+    decay(mut s,LUCK)
+    decay(mut s,LINK)
+    decay(mut s,WATCH)
+    decay(mut s,DRUM)
+    if s[BUFFER] == 0.0 { s[COMBO] = 0.0 }
+}
+
+priv fn drift(mut s: [f64], stick: f64, aim: f64, throttle: f64) {
+    let glider = s[WING] == 1.0
+    let diver = s[WING] == 2.0
+    let tow = s[WING] == 3.0
+    let steer = if aim >= 0.0 { clamp((aim-s[Y])*0.064 - s[VY]*0.004, -1.0,1.0) } else { stick }
+    let coasting = abs(steer) < 0.08
+    let high = s[Y] >= 75.0
+    let cost = if glider && coasting {
+        if high && has(s,56) { 0.0 } else { 1.0-modif(s,53,0.5) }
+    } else { 1.0 }
+    s[LINE] -= cost * DT
+    let x = s[X]
+    let w = if s[START_ROUTE] == 5.0 { pos(s[WEATHER])+1 } else { 0 }
+    let current = if w == 6 { 17.0 } else if s[START_ROUTE] == 3.0 { 7.0 } else { 3.0 }
+    let ripple = std.f64.sin(x*0.021) * current + std.f64.sin(x*0.038)*2.5
+    let top = if diver { 93.0 } else if tow { 68.0 } else { 78.0 }
+    let velocity = steer * (if steer < 0.0 { top*1.14 } else { top })
+    let accel = (if coasting { 5.7 } else { 8.8 })*(1.0+modif(s,10,0.3))
+    let neutral = (50.0-s[Y]) * (if glider { 0.045 } else { 0.17 })
+    let target = velocity + ripple + neutral
+    let free = if s[SAIL] > 0.0 && steer> -0.4 { 0.24 } else { 1.0 }
+    s[VY] += (target-s[VY])*accel*free*DT
+    s[Y] += s[VY]*DT
+    if s[Y] > 96.0 {
+        s[Y] = 96.0
+        s[VY] = minf(0.0,-s[VY]*0.18)
+    }
+    if s[Y] < 3.5 {
+        s[Y] = 3.5
+        if !has(s,14) { strike(mut s,true) }
+        else { s[BASE] += 4.0 }
+        s[VY] = 104.0
+        s[SAIL] = 0.3
+    }
+    if s[VY] < -20.0 {
+        s[DIVE] = minf(s[DIVE]+DT,1.0)
+        let extra = (0.28+modif(s,13,0.182))*DT
+        charge(mut s,extra)
+    } else { s[DIVE] = maxf(0.0,s[DIVE]-DT*1.5) }
+    charge(mut s,0.045*DT)
+    let wind = if w == 3 { 15.0 } else if w == 1 { -12.0 } else { 0.0 }
+    let lock = s[START_ROUTE] == 4.0 && s[DOORS]+s[EYE_START]>=3.0 &&
+        pos(s[X])%800 > 675 && pos(s[X])%800 < 790
+    let speed = (100.0+wind+22.0*throttle)*(if tow { 0.88 } else { 1.0 })
+    let kick = minf(1.0, s[BURST]*1.6) * 42.0
+    let vx = if lock { 43.0 } else if s[DRAG]>0.0 { 64.0 } else { speed+kick }
+    s[VX] += (vx-s[VX])*DT*6.0
+    s[X] += s[VX]*DT
+    let tail = if high { modif(s,17,9.0) } else { 0.0 }
+    let draft = if abs(s[HELPER_Y]-s[Y])<6.0 { modif(s,46,5.0) } else { 0.0 }
+    let climb = 6.2+modif(s,11,3.0)+tail+draft+minf(s[BURST],1.0)*6.0
+    s[BASE] += climb * (1.0+rank(s,1)*0.04) * DT
+    s[ALT] = s[BASE] + s[Y]*0.55
+    s[PEAK] = maxf(s[PEAK],s[ALT])
+    let measure_id = pos(s[X]) / 400
+    if measure_id > pos(s[CYCLE]) {
+        s[CYCLE] = measure_id.to_f64()
+        measure(mut s,measure_id+2)
+    }
+}
+
+priv fn record(mut s: [f64]) {
+    let sample = s[X]/40.0
+    let slot = pos(sample)
+    if slot < SAMPLES && slot >= pos(s[RECORD_SIZE]) {
+        s[TAPE+slot] = s[Y]
+        s[RECORD_SIZE] = (slot+1).to_f64()
+    }
+    let n = pos(s[ECHO_SIZE])
+    if n > 1 {
+        let u = maxf(0.0,sample-0.45)
+        let idx = pos(u) % n
+        let p = s[ECHO+idx]
+        let q = s[ECHO+(idx+1)%n]
+        s[HELPER_Y] = p+(q-p)*(u-floor(u))
+    } else {
+        s[HELPER_Y] = 49.0+std.f64.sin(sample*0.55)*22.0
+    }
+    s[NET_Y] += (s[Y]-s[NET_Y])*DT*3.2
+}
+
+// Flags: pull 1, ride through 2, wide catches 4, auto sling 8, guide 16.
+priv fn pilot(s: [f64]) -> f64 {
+    let score = 1000.0
+    let aim = 48.0
+    let ch = pos(s[BEGIN])
+    for j in 0..COUNT {
+        let i = POOL+j*STRIDE
+        let k = pos(s[i])
+        if k == 0 || s[i+4] != 0.0 { continue }
+        let dx = s[i+1]-s[X]
+        if dx< -3.0 || dx>175.0 { continue }
+        let focus = (k==7 && (ch==4 || ch==9 || ch==19)) || (k==6 && (ch==7 || ch==10)) ||
+            (k==4 && (ch==15 || ch==18)) || (k==2 && ch==17 && s[i+5] == 1.0)
+        let priority = if k==9 || k==10 { -202.0 } else if k == 8 || k == 5 { -130.0 } else if focus { -100.0 }
+            else if k == 3 { -37.0 } else if k == 4 { -12.0 } else if k == 6 || k==7 { 7.0 } else { 0.0 }
+        if dx+priority < score {
+            aim = s[i+2]
+            if k == 4 { aim = if aim>50.0 { aim-18.0 } else { aim+18.0 } }
+            score = dx+priority
+        }
+    }
+    aim
+}
+@export("game_guide")
+pub fn game_guide(s: [f64]) -> f64 { pilot(s) }
+
+@export("game_step")
+pub fn game_step(mut s: [f64], axis: f64, aim: f64, throttle: f64, flags: u32) {
+    if s[MODE] != 1.0 { return }
+    let guided = bit(flags,16) && abs(axis)<0.06 && aim<0.0
+    let target = if guided { pilot(s) } else { aim }
+    let assisted = bit(flags,4)
+    let pull = bit(flags,1)
+    let ride = bit(flags,2)
+    s[TIME] += DT
+    timers(mut s)
+    // These courses have no copper hoops. The same thumb control brakes.
+    let pace = if ride && (s[START_ROUTE]==4.0 || s[POST]==1.0) { -1.0 } else { clamp(throttle,-1.0,1.0) }
+    drift(mut s,clamp(axis,-1.0,1.0),target,pace)
+    record(mut s)
+    let radius = if assisted { 6.0 } else { 0.0 }
+    for j in 0..COUNT {
+        let i = POOL+j*STRIDE
+        if s[i]==0.0 || s[i+4]!=0.0 { continue }
+        let dx = s[i+1]-s[X]
+        if dx>190.0 || dx< -75.0 { continue }
+        if s[i]==6.0 || (s[ROUTE]==5.0 && s[WEATHER]==3.0 && s[i]<3.0) {
+            s[i+2] = s[i+6]+5.0*std.f64.sin(s[TIME]*1.9+j.to_f64())
+        }
+        if s[i] >= 9.0 { post_contact(mut s,i,pull,radius) }
+        else { pass(mut s,i,ride,pull,radius) }
+        if s[MODE] != 1.0 { return }
+    }
+    let new_press = pull && s[REPAIR] == 0.0
+    if new_press || (s[GUST]>0.0 && (pull || bit(flags,8))) { heave(mut s) }
+    s[REPAIR] = if pull { 1.0 } else { 0.0 }
+    // Ring the goal bell once. Personal bests and partial contracts survive landing.
+    let ch = pos(s[BEGIN])
+    if ch < 20 && s[STREAM+57]==0.0 && pos(s[START_ROUTE])==ch/5 && goal(s)>=need(ch) {
+        spark(mut s,19)
+    }
+    let heat = if s[DRUM]>0.0 { 3.0 } else { 1.0 }
+    let drops = roof(s)*DT*heat
+    condense(mut s,drops)
+    // At exactly 5,400 ticks the clock wins a tie with the last inch of line.
+    if s[START_ROUTE]==5.0 && s[TIME]>=45.0-DT*0.5 {
+        s[TIME] = 45.0
+        s[LINE] = maxf(0.0,s[LINE])
+        finish(mut s,5,false)
+        return
+    }
+    if s[LINE]<=0.0 && s[COMBO]>=6.0 && s[SAVES]==0.0 && has(s,8) {
+        s[SAVES] = 1.0
+        s[LINE] = 6.0
+        spark(mut s,17)
+    }
+    if s[LINE]<=0.0 { s[LINE]=0.0; finish(mut s,2,false) }
+
+}
