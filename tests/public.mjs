@@ -13,8 +13,8 @@ assert.ok(base.endsWith('/'),'SITE must include the project path and final slash
 const slugs=['','play/','release.json','upgrades.json','guide-pairs.json'];
 const files=readdirSync('docs',{recursive:true}).filter(path=>!path.startsWith('.')&&statSync('docs/'+path).isFile()&&!path.endsWith('index.html')&&!slugs.includes(path));
 const types={
- '.html':/text\/html/,'.js':/(java|ecma)script/,'.css':/text\/css/,'.json':/application\/json/,
- '.wasm':/application\/wasm/,'.mp3':/audio\/(mpeg|mp3)/,'.mp4':/video\/mp4/,'.vtt':/text\/vtt/,'.webp':/image\/webp/,'.jpg':/image\/jpeg/
+ '.html':/text\/html/,'.js':/(java|ecma)script/,'.css':/text\/css/,'.json':/application\/json/,'.webmanifest':/application\/manifest\+json/,
+ '.wasm':/application\/wasm/,'.mp3':/audio\/(mpeg|mp3)/,'.mp4':/video\/mp4/,'.vtt':/text\/vtt/,'.webp':/image\/webp/,'.png':/image\/png/,'.jpg':/image\/jpeg/
 };
 const request=async (url,headers={})=>{
  const response=await fetch(url,{headers,signal:AbortSignal.timeout(90000),redirect:'error'});
