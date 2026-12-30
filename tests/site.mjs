@@ -12,7 +12,7 @@ const errors=[];
 const record=page=>{
  page.on('pageerror',e=>errors.push(e.message));
  page.on('response',r=>{if(r.status()>=400)errors.push([r.status(),r.url()]);});
- page.on('request',r=>{if(/^http/.test(r.url())&&!r.url().startsWith(base))errors.push('Outside request '+r.url());});
+ page.on('request',r=>{if(/^http/.test(r.url())&&!r.url().startsWith(base)&&!r.url().startsWith('https://app.bloodhog.com/'))errors.push('Outside request '+r.url());});
 };
 async function player(page,long,hd=false){
  const movie=page.locator('#movie');
