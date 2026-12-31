@@ -4,7 +4,7 @@ All simulation tests instantiate [the served Wasm](docs/play/game.wasm). The shi
 
 ## Reproduce
 
-From the repository root, run `npm run build` with Blood 0.0.24, followed by `npm test`. These steps use Node built-ins. Install development packages with `npm ci` for the browser scripts. The default engine is the installed Chrome channel. The alternative engines below use Playwright WebKit and Firefox.
+From the repository root, run `npm run build` with Blood 0.0.28, followed by `npm test`. These steps use Node built-ins. Install development packages with `npm ci` for the browser scripts. The default engine is the installed Chrome channel. The alternative engines below use Playwright WebKit and Firefox.
 
 | Command | Coverage |
 | --- | --- |

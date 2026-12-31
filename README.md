@@ -61,7 +61,7 @@ The complete static release is in [docs](docs). A modern browser with JavaScript
 
 ## Rebuild the simulation
 
-Install [Blood](https://blood-lang.org/) [v0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24) with its standard library, LLVM Clang and wasm-ld. Run from the repository root in a POSIX shell.
+Install [Blood](https://blood-lang.org/) [v0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28) with its standard library, LLVM Clang and wasm-ld. Run from the repository root in a POSIX shell.
 
 ```sh
 npm run build
@@ -69,7 +69,7 @@ npm test
 npm run benchmark
 ```
 
-[tools/build.sh](tools/build.sh) looks for `~/.blood/toolchains/v0.0.24/blood` and then `blood` on PATH. Set `BLOOD`, `BLOOD_CC` and `BLOOD_WASM_LD` for other locations. The Darwin defaults use LLVM and LLD 22 under `/opt/homebrew/opt`. Point `THUNDER_CACHE` at a writable directory **outside** the checkout for an isolated compiler store. The build refreshes the memory bindings, release feed and two guide files. Its compiler step is equivalent to the following from [sim](sim).
+[tools/build.sh](tools/build.sh) looks for `~/.blood/toolchains/v0.0.28/blood` and then `blood` on PATH. Set `BLOOD`, `BLOOD_CC` and `BLOOD_WASM_LD` for other locations. The Darwin defaults use LLVM and LLD 22 under `/opt/homebrew/opt`. Point `THUNDER_CACHE` at a writable directory **outside** the checkout for an isolated compiler store. The build refreshes the memory bindings, release feed and two guide files. Its compiler step is equivalent to the following from [sim](sim).
 
 ```sh
 blood build sim --emit cdylib --target wasm32-unknown-unknown -o ../docs/play/game.wasm

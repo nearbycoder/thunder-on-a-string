@@ -4,7 +4,7 @@
 
 ## Code
 
-The original Blood, JavaScript, HTML, CSS, build, test and production code is available under the [MIT license](LICENSE). The compiled module includes support code emitted by [Blood 0.0.24](https://github.com/anomalyco/blood/releases/tag/v0.0.24). The release carries the compiler’s [MIT notice](docs/licenses/blood/LICENSE), [third-party notices](docs/licenses/blood/THIRD-PARTY-NOTICES.md) and [Unicode notice](docs/licenses/blood/UNICODE-LICENSE.txt), including the notice for the Wasm math implementation. The compiler itself is a development tool.
+The original Blood, JavaScript, HTML, CSS, build, test and production code is available under the [MIT license](LICENSE). The compiled module includes support code emitted by [Blood 0.0.28](https://github.com/anomalyco/blood/releases/tag/v0.0.28). The release carries the compiler’s [MIT notice](docs/licenses/blood/LICENSE), [third-party notices](docs/licenses/blood/THIRD-PARTY-NOTICES.md) and [Unicode notice](docs/licenses/blood/UNICODE-LICENSE.txt), including the notice for the Wasm math implementation. The compiler itself is a development tool.
 
 ## Original media
 
